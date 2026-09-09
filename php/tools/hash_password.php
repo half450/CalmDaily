@@ -10,5 +10,11 @@ if ($password === '') {
     exit(1);
 }
 
-$salt = '$2y$10$' . substr(str_replace('+', '.', base64_encode(openssl_random_pseudo_bytes(16))), 0, 22);
-echo crypt($password, $salt) . "\n";
+require_once dirname(dirname(__FILE__)) . '/lib/security.php';
+
+try {
+    echo hash_password($password) . "\n";
+} catch (Exception $e) {
+    fwrite(STDERR, $e->getMessage() . "\n");
+    exit(1);
+}

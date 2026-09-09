@@ -1,15 +1,12 @@
 -- =============================================================================
--- CalmDaily 舒压日报 — 数据库初始化脚本（MySQL 5.7+）
+-- CalmDaily 舒压日报 — 在 ai_daily 库中建表（与 AITop10 共用数据库）
+-- 表前缀：calmdaily_
 -- 连接方式与 AITop10 相同：mysqli + php/db.php（生产用 weixin/db.php）
 -- =============================================================================
 
 /*!40101 SET NAMES utf8mb4 */;
 
-CREATE DATABASE IF NOT EXISTS `calm_daily`
-  DEFAULT CHARACTER SET utf8mb4
-  DEFAULT COLLATE utf8mb4_unicode_ci;
-
-USE `calm_daily`;
+USE `ai_daily`;
 
 CREATE TABLE IF NOT EXISTS `calmdaily_admin_user` (
   `id` int(10) unsigned NOT NULL AUTO_INCREMENT,
@@ -20,7 +17,7 @@ CREATE TABLE IF NOT EXISTS `calmdaily_admin_user` (
   `updated_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   PRIMARY KEY (`id`),
   UNIQUE KEY `uk_username` (`username`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='后台用户';
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='CalmDaily 后台用户';
 
 CREATE TABLE IF NOT EXISTS `calmdaily_live` (
   `id` tinyint(3) unsigned NOT NULL DEFAULT 1,
@@ -32,7 +29,7 @@ CREATE TABLE IF NOT EXISTS `calmdaily_live` (
   `poster` varchar(500) NOT NULL DEFAULT '',
   `updated_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   PRIMARY KEY (`id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='直播配置';
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='CalmDaily 直播配置';
 
 CREATE TABLE IF NOT EXISTS `calmdaily_nav_button` (
   `id` int(10) unsigned NOT NULL AUTO_INCREMENT,
@@ -46,7 +43,7 @@ CREATE TABLE IF NOT EXISTS `calmdaily_nav_button` (
   `updated_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   PRIMARY KEY (`id`),
   KEY `idx_sort_order` (`sort_order`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='导航按钮';
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='CalmDaily 导航按钮';
 
 CREATE TABLE IF NOT EXISTS `calmdaily_waterfall` (
   `id` tinyint(3) unsigned NOT NULL DEFAULT 1,
@@ -54,7 +51,7 @@ CREATE TABLE IF NOT EXISTS `calmdaily_waterfall` (
   `cont_ids` varchar(500) NOT NULL DEFAULT '' COMMENT '专题 ID，逗号分隔',
   `updated_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   PRIMARY KEY (`id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='瀑布流配置';
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='CalmDaily 瀑布流配置';
 
 -- 默认管理员 admin / changeme
 INSERT INTO `calmdaily_admin_user` (`username`, `password_hash`, `status`)

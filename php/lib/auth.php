@@ -12,9 +12,15 @@ function start_admin_session()
         }
     }
 
+    if (isset($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') {
+        $secure = true;
+    } else {
+        $secure = false;
+    }
+
     if (session_status() !== PHP_SESSION_ACTIVE) {
         session_name($name);
-        session_set_cookie_params(0, $cookiePath, '', isset($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off', true);
+        session_set_cookie_params(0, $cookiePath, '', $secure, true);
         session_start();
     }
 }

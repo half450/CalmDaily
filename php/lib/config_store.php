@@ -252,6 +252,11 @@ function save_live_from_post($post)
         ));
 
         $live = $config['live'];
+        if ($live['contId'] === '' || $live['forwardType'] === '' || $live['streamUrl'] === '' || $live['title'] === '') {
+            set_db_last_error('直播稿件 ID、跳转类型、流地址和标题不能为空，且须为合法值。');
+            return false;
+        }
+
         $db = db_conn();
         $stmt = $db->prepare(
             'UPDATE calmdaily_live SET enabled = ?, cont_id = ?, forward_type = ?, stream_url = ?, title = ?, poster = ? WHERE id = 1'
@@ -451,11 +456,40 @@ function find_admin_user($username)
     return $stmt->fetch();
 }
 
-function verify_password_hash($password, $hash)
+function change_admin_password($userId, $currentPassword, $newPassword)
 {
-    if (function_exists('password_verify')) {
-        return password_verify($password, $hash);
+    $userId = (int) $userId;
+    if ($userId <= 0) {
+        return '账号无效。';
     }
 
-    return crypt((string) $password, (string) $hash) === (string) $hash;
+    $newPassword = (string) $newPassword;
+    if (strlen($newPassword) < 8 || strlen($newPassword) > 72) {
+        return '新密码长度须为 8～72 位。';
+    }
+
+    try {
+        $db = db_conn();
+        $stmt = $db->prepare('SELECT id, password_hash, status FROM calmdaily_admin_user WHERE id = ? LIMIT 1');
+        $stmt->execute(array($userId));
+        $user = $stmt->fetch();
+
+        if (!$user || (int) $user['status'] !== 1) {
+            return '账号不可用。';
+        }
+
+        if (!verify_password_hash($currentPassword, $user['password_hash'])) {
+            return '当前密码不正确。';
+        }
+
+        $hash = hash_password($newPassword);
+        $upd = $db->prepare('UPDATE calmdaily_admin_user SET password_hash = ? WHERE id = ?');
+        $upd->execute(array($hash, $userId));
+
+        set_db_last_error('');
+        return true;
+    } catch (Exception $e) {
+        set_db_last_error($e->getMessage());
+        return '修改密码失败。';
+    }
 }

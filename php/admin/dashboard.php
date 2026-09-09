@@ -25,6 +25,18 @@ if (is_post()) {
         } elseif ($action === 'waterfall') {
             $ok = save_waterfall_from_post($_POST);
             $message = $ok ? '瀑布流配置已保存。' : '瀑布流配置保存失败。';
+        } elseif ($action === 'password') {
+            $result = change_admin_password(
+                isset($_SESSION['admin_user_id']) ? $_SESSION['admin_user_id'] : 0,
+                isset($_POST['current_password']) ? $_POST['current_password'] : '',
+                isset($_POST['new_password']) ? $_POST['new_password'] : ''
+            );
+            if ($result === true) {
+                $ok = true;
+                $message = '密码已更新。';
+            } else {
+                $error = is_string($result) ? $result : '修改密码失败。';
+            }
         } else {
             $error = '未知操作。';
         }
@@ -75,7 +87,11 @@ if (is_post()) {
             <input type="text" name="live_cont_id" value="<?php echo e($config['live']['contId']); ?>" maxlength="32" required />
           </label>
           <label>跳转类型 (forwardType)
-            <input type="text" name="live_forward_type" value="<?php echo e($config['live']['forwardType']); ?>" maxlength="8" required />
+            <select name="live_forward_type" required>
+              <?php foreach ($forwardTypes as $value => $label): ?>
+                <option value="<?php echo e($value); ?>" <?php echo $config['live']['forwardType'] === $value ? 'selected' : ''; ?>><?php echo e($value . ' · ' . $label); ?></option>
+              <?php endforeach; ?>
+            </select>
           </label>
         </div>
         <label>直播流地址 (m3u8)
@@ -93,7 +109,7 @@ if (is_post()) {
 
     <section class="panel">
       <h2>导航按钮</h2>
-      <p class="hint">forwardType 常用：4 稿件、6 外链、8 直播、9 专题、36 小程序、54 圈子。未勾选「启用跳转」时按钮不可点击。</p>
+      <p class="hint">每项可设置：名称、图标、跳转类型（稿件/专题/外链等）、对应 ID。未勾选「启用跳转」时按钮不可点击。</p>
       <form method="post" action="dashboard.php" enctype="multipart/form-data">
         <input type="hidden" name="csrf_token" value="<?php echo e(csrf_token()); ?>" />
         <input type="hidden" name="action" value="nav" />
@@ -122,18 +138,18 @@ if (is_post()) {
                   启用跳转
                 </label>
                 <div class="grid-2">
-                  <label>forwardType
+                  <label>类型 (forwardType)
                     <select name="nav_forward_type[<?php echo $i; ?>]">
                       <?php foreach ($forwardTypes as $value => $label): ?>
                         <option value="<?php echo e($value); ?>" <?php echo $ft === $value ? 'selected' : ''; ?>><?php echo e($value . ' · ' . $label); ?></option>
                       <?php endforeach; ?>
                     </select>
                   </label>
-                  <label>contId
+                  <label>内容 ID (contId)
                     <input type="text" name="nav_cont_id[<?php echo $i; ?>]" value="<?php echo e($contId); ?>" maxlength="32" />
                   </label>
                 </div>
-                <label>外链 URL（forwardType=6 时使用）
+                <label>外链 URL（类型选「6 · 外链」时填写）
                   <input type="url" name="nav_link[<?php echo $i; ?>]" value="<?php echo e($link); ?>" maxlength="500" />
                 </label>
               </div>
@@ -160,11 +176,26 @@ if (is_post()) {
       </form>
     </section>
 
+    <section class="panel">
+      <h2>修改密码</h2>
+      <form method="post" action="dashboard.php" autocomplete="off">
+        <input type="hidden" name="csrf_token" value="<?php echo e(csrf_token()); ?>" />
+        <input type="hidden" name="action" value="password" />
+        <label>当前密码
+          <input type="password" name="current_password" required maxlength="72" />
+        </label>
+        <label>新密码（至少 8 位）
+          <input type="password" name="new_password" required minlength="8" maxlength="72" />
+        </label>
+        <button type="submit">更新密码</button>
+      </form>
+    </section>
+
     <section class="panel muted-panel">
       <h2>前端接口</h2>
-      <p>公开配置 JSON：<code>/php/api/config.php</code>（数据来自 MySQL）</p>
+      <p>公开配置 JSON：<code>/php/api/config.php</code>（数据来自 MySQL <code>ai_daily</code>）</p>
       <p>前端页面：<code>/html/CalmDaily.html</code></p>
-      <p>数据库初始化：<code>sql/init_schema.sql</code></p>
+      <p>数据库初始化：<code>sql/init_schema.sql</code> 或 <code>php php/tools/install_schema.php</code></p>
     </section>
   </main>
 </body>

@@ -94,6 +94,10 @@ function sanitize_forward_type($value)
     if ($value === '' || !preg_match('/^\d+$/', $value)) {
         return '';
     }
+    $allowed = allowed_forward_types();
+    if (!isset($allowed[$value])) {
+        return '';
+    }
     return $value;
 }
 
@@ -125,4 +129,34 @@ function client_ip()
         return $_SERVER['REMOTE_ADDR'];
     }
     return '0.0.0.0';
+}
+
+/**
+ * PHP 5.4 可用：优先 password_verify（5.5+），否则 crypt 比对 bcrypt。
+ */
+function verify_password_hash($password, $hash)
+{
+    if (function_exists('password_verify')) {
+        return password_verify($password, $hash);
+    }
+
+    return crypt((string) $password, (string) $hash) === (string) $hash;
+}
+
+/**
+ * PHP 5.4 可用：优先 password_hash（5.5+），否则 crypt($2y$).
+ */
+function hash_password($password)
+{
+    $password = (string) $password;
+    if (function_exists('password_hash')) {
+        return password_hash($password, PASSWORD_BCRYPT, array('cost' => 10));
+    }
+
+    $salt = '$2y$10$' . substr(str_replace('+', '.', base64_encode(openssl_random_pseudo_bytes(16))), 0, 22);
+    $hash = crypt($password, $salt);
+    if (!$hash || strlen($hash) < 60) {
+        throw new Exception('password hash failed');
+    }
+    return $hash;
 }

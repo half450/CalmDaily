@@ -69,6 +69,7 @@ function ensure_runtime_dirs()
 bootstrap_database();
 ensure_runtime_dirs();
 
-if (isset(app_config()['timezone']) && app_config()['timezone'] !== '') {
-    date_default_timezone_set(app_config()['timezone']);
+$appCfg = app_config();
+if (!empty($appCfg['timezone'])) {
+    date_default_timezone_set($appCfg['timezone']);
 }

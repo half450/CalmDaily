@@ -1,3 +1,6 @@
 .DS_Store
 **/.DS_Store
 php/config.local.php
+html/assets/nav-uploads/*
+!html/assets/nav-uploads/.gitkeep
+!html/assets/nav-uploads/.htaccess
