@@ -7,13 +7,13 @@
 ```
 php/
   admin/          # 后台登录与配置页（Session + CSRF）
-  api/config.php  # 前端公开配置 JSON（无需登录）
+  api/site.php    # 前端公开配置 JSON（无需登录；勿用 config.php，易被拦截）
   lib/            # Db / Auth / 校验 / 配置读写（禁止直访）
   db.php          # 测试机 mysqli 连接（与 AITop10 共用 ai_daily）
   config.sample.php
   tools/          # 建表、生成密码哈希（仅 CLI）
 html/
-  CalmDaily.html  # H5 页面（启动时拉取 api/config.php）
+  CalmDaily.html  # H5 页面（启动时拉取 api/site.php）
   assets/         # 静态资源；导航图标上传到 assets/nav-uploads/
 sql/
   init_schema.sql # calmdaily_* 表（写入 ai_daily）
@@ -31,7 +31,7 @@ sql/
 4. 默认账号：`admin` / `changeme` — **登录后立即改密**。
 5. 后台地址：`/php/admin/`  
    前端地址：`/html/CalmDaily.html`  
-   配置接口：`/php/api/config.php`
+   配置接口：`/php/api/site.php`
 
 可选：复制 `config.sample.php` 为 `config.local.php` 调整会话名与登录锁定。
 
@@ -43,7 +43,7 @@ sql/
 | 导航按钮 | 名称、图标、是否跳转、forwardType、contId / 外链 |
 | 瀑布流 | 是否显示稿件时间、专题 contIds |
 
-前端 `html/CalmDaily.html` 通过 `fetch("../php/api/config.php")` 覆盖本地默认配置。
+前端 `html/CalmDaily.html` 通过 `fetch("../php/api/site.php")` 覆盖本地默认配置。
 
 ## 安全说明
 

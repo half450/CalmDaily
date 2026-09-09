@@ -193,7 +193,7 @@ if (is_post()) {
 
     <section class="panel muted-panel">
       <h2>前端接口</h2>
-      <p>公开配置 JSON：<code>/php/api/config.php</code>（数据来自 MySQL <code>ai_daily</code>）</p>
+      <p>公开配置 JSON：<code>/php/api/site.php</code>（数据来自 MySQL <code>ai_daily</code>）</p>
       <p>前端页面：<code>/html/CalmDaily.html</code></p>
       <p>数据库初始化：<code>sql/init_schema.sql</code> 或 <code>php php/tools/install_schema.php</code></p>
     </section>
