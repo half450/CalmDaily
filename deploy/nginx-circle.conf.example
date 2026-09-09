@@ -1,0 +1,29 @@
+# 202 测试机 nginx 片段（CalmDaily）
+#
+# 前提：仓库部署在例如 /opt/legacy-stack/www/circle/
+#   circle/
+#     index.html          # 跳转到 html/CalmDaily.html
+#     html/               # 前端
+#     php/                # 后台与 API
+#
+# 关键：把下面 location 并入监听 8080 的 server {}，
+# 并按实际 root / PHP socket 路径修改。
+
+# 前端静态（整仓在 circle 下时，默认 root 已能访问）
+# 关键：必须让 /circle/php/*.php 走 PHP，不能 try_files 回退到 SPA。
+
+location ^~ /circle/php/ {
+    root /opt/legacy-stack/www;
+    location ~ \.php$ {
+        include fastcgi_params;
+        fastcgi_param SCRIPT_FILENAME $document_root$fastcgi_script_name;
+        # 按机器实际修改，例如 php56 容器 socket：
+        fastcgi_pass 127.0.0.1:9000;
+        # fastcgi_pass unix:/run/php/php5.6-fpm.sock;
+    }
+}
+
+# 禁止直接访问库文件与工具
+location ^~ /circle/php/lib/ { deny all; }
+location ^~ /circle/php/data/ { deny all; }
+location ^~ /circle/php/tools/ { deny all; }
