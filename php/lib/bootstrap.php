@@ -46,6 +46,8 @@ function bootstrap_database()
         return;
     }
 
+    // require 在函数内时，被引入文件里的 $mysqli 默认是局部变量，必须提升到 $GLOBALS
+    // （与 AITop10 在入口顶层 require db.php 不同）
     $prodDbFile = PHP_ROOT . '/../../weixin/db.php';
     $localDbFile = PHP_ROOT . '/db.php';
     if (file_exists($prodDbFile)) {
@@ -54,6 +56,12 @@ function bootstrap_database()
         require_once $localDbFile;
     } else {
         throw new Exception('db bootstrap file missing');
+    }
+
+    if (isset($mysqli) && $mysqli instanceof mysqli) {
+        $GLOBALS['mysqli'] = $mysqli;
+    } elseif (!isset($GLOBALS['mysqli']) || !($GLOBALS['mysqli'] instanceof mysqli)) {
+        throw new Exception('db bootstrap did not create global $mysqli');
     }
 
     $loaded = true;
