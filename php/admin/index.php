@@ -35,8 +35,9 @@ if (!empty($_SESSION['admin_logged_in'])) {
 </head>
 <body>
   <main class="auth-card">
-    <h1>CalmDaily 后台</h1>
-    <p class="hint">数据库连接写在 <code>php/db.php</code>（生产环境用 <code>weixin/db.php</code>）。首次部署请执行 <code>sql/init_schema.sql</code>，默认账号 admin / changeme。</p>
+    <p class="admin-hero__eyebrow">CalmDaily</p>
+    <h1>舒压日报后台</h1>
+    <p class="hint">默认账号 admin / changeme，登录后请尽快修改密码。</p>
     <?php if ($error !== ''): ?>
       <p class="error"><?php echo e($error); ?></p>
     <?php endif; ?>
@@ -50,7 +51,9 @@ if (!empty($_SESSION['admin_logged_in'])) {
         密码
         <input type="password" name="password" required maxlength="128" />
       </label>
-      <button type="submit">登录</button>
+      <div class="btn-row">
+        <button type="submit" class="primary-button">登录后台</button>
+      </div>
     </form>
   </main>
 </body>
