@@ -17,19 +17,24 @@ html/
   assets/         # 静态资源；导航图标上传到 assets/nav-uploads/
 跳转测试.html     # 原生 App 跳转测试页
 sql/
-  init_schema.sql # calmdaily_* 表（写入 ai_daily）
+  create_tables.sql # 建表
+  insert_users.sql  # 用户 + 直播/导航/瀑布流默认数据
 ```
 
 ## 部署步骤（202 测试机）
 
 1. 将本仓库放到站点目录（例如 `circle/`），保证 `html/` 与 `php/` 同级。
 2. 确认 `php/db.php` 指向 `ai_daily`（生产由 `weixin/db.php` 提供 `$mysqli`）。
-3. 初始化表：
+3. 初始化表与数据：
    ```bash
    php php/tools/install_schema.php
    ```
-   或手工执行 `sql/init_schema.sql`。
-4. 默认账号：`admin` / `changeme` — **登录后立即改密**。
+   或分步执行：
+   ```bash
+   mysql -u... ai_daily < sql/create_tables.sql
+   mysql -u... ai_daily < sql/insert_users.sql
+   ```
+4. 默认账号：`admin` / `changeme`，以及 `zhangliyou` / `changeme` — **登录后立即改密**。
 5. 后台地址：`/php/admin/`  
    前端地址：`/html/CalmDaily.html`  
    配置接口：`/php/api/site.php`

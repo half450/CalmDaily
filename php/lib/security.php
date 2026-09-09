@@ -101,6 +101,19 @@ function sanitize_forward_type($value)
     return $value;
 }
 
+function sanitize_nav_forward_type($value)
+{
+    $value = sanitize_string($value, 8);
+    if ($value === '' || !preg_match('/^\d+$/', $value)) {
+        return '';
+    }
+    $allowed = allowed_nav_forward_types();
+    if (!isset($allowed[$value])) {
+        return '';
+    }
+    return $value;
+}
+
 function sanitize_cont_id($value)
 {
     $value = sanitize_string($value, 32);
@@ -119,7 +132,17 @@ function allowed_forward_types()
         '8'  => '直播',
         '9'  => '专题',
         '36' => '小程序',
-        '54' => '圈子',
+        '54' => '社群',
+    );
+}
+
+/** 导航按钮仅允许前端已接入的跳转类型 */
+function allowed_nav_forward_types()
+{
+    return array(
+        '54' => '社群',
+        '9'  => '专题',
+        '6'  => '外链',
     );
 }
 

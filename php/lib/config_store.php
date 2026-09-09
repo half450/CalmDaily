@@ -17,15 +17,15 @@ function default_site_config()
             'poster' => 'https://prod-cyolcos-1409912444.cos.ap-beijing.myqcloud.com/image/20260902/1788311233408.JPEG?imageMogr2/thumbnail/1000x/ignore-error/1',
         ),
         'navButtons' => array(
-            array('img' => 'assets/gaishanshimian.png', 'alt' => '改善睡眠', 'jump' => array('forwardType' => '54', 'contId' => '5')),
-            array('img' => 'assets/yundongjianshen.png', 'alt' => '运动健身', 'jump' => array('forwardType' => '9', 'contId' => '168540')),
-            array('img' => 'assets/zhuanjiakecheng.png', 'alt' => '专家课程', 'jump' => array('forwardType' => '6', 'link' => 'https://news.youth.cn/zt/wrxlzzcz/')),
-            array('img' => 'assets/shuyazixun.png', 'alt' => '舒压咨询', 'jump' => null),
-            array('img' => 'assets/yishengkepu.png', 'alt' => '医生科普', 'jump' => null),
-            array('img' => 'assets/xueyezhichang.png', 'alt' => '学业职场', 'jump' => null),
-            array('img' => 'assets/jiatingshejiao.png', 'alt' => '家庭社交', 'jump' => null),
-            array('img' => 'assets/xinlijiankang.png', 'alt' => '心理健康', 'jump' => null),
-            array('img' => 'assets/kexuejianzhong.png', 'alt' => '科学减重', 'jump' => null),
+            array('img' => 'assets/gaishanshimian.png', 'alt' => '改善睡眠', 'visible' => true, 'jump' => array('forwardType' => '54', 'contId' => '5')),
+            array('img' => 'assets/yundongjianshen.png', 'alt' => '运动健身', 'visible' => true, 'jump' => array('forwardType' => '9', 'contId' => '168540')),
+            array('img' => 'assets/zhuanjiakecheng.png', 'alt' => '专家课程', 'visible' => true, 'jump' => array('forwardType' => '6', 'link' => 'https://news.youth.cn/zt/wrxlzzcz/')),
+            array('img' => 'assets/shuyazixun.png', 'alt' => '舒压咨询', 'visible' => true, 'jump' => null),
+            array('img' => 'assets/yishengkepu.png', 'alt' => '医生科普', 'visible' => true, 'jump' => null),
+            array('img' => 'assets/xueyezhichang.png', 'alt' => '学业职场', 'visible' => true, 'jump' => null),
+            array('img' => 'assets/jiatingshejiao.png', 'alt' => '家庭社交', 'visible' => true, 'jump' => null),
+            array('img' => 'assets/xinlijiankang.png', 'alt' => '心理健康', 'visible' => true, 'jump' => null),
+            array('img' => 'assets/kexuejianzhong.png', 'alt' => '科学减重', 'visible' => true, 'jump' => null),
         ),
         'waterfall' => array(
             'showTime' => false,
@@ -88,19 +88,25 @@ function rows_to_nav_buttons($rows)
 {
     $buttons = array();
     foreach ($rows as $row) {
+        $forwardType = isset($row['forward_type']) ? (string) $row['forward_type'] : '';
+        $contId = isset($row['cont_id']) ? (string) $row['cont_id'] : '';
+        $link = isset($row['link_url']) ? (string) $row['link_url'] : '';
+
         $jump = null;
-        if ((int) $row['jump_enabled'] === 1) {
-            $forwardType = isset($row['forward_type']) ? (string) $row['forward_type'] : '';
-            if ($forwardType === '6' && !empty($row['link_url'])) {
-                $jump = array('forwardType' => '6', 'link' => $row['link_url']);
-            } elseif ($forwardType !== '' && !empty($row['cont_id'])) {
-                $jump = array('forwardType' => $forwardType, 'contId' => (string) $row['cont_id']);
-            }
+        if ($forwardType === '6' && $link !== '') {
+            $jump = array('forwardType' => '6', 'link' => $link);
+        } elseif ($forwardType !== '' && $contId !== '') {
+            $jump = array('forwardType' => $forwardType, 'contId' => $contId);
         }
 
+        // jump_enabled 字段复用为「是否显示」
         $buttons[] = array(
             'img' => $row['img'],
             'alt' => $row['alt'],
+            'visible' => (int) $row['jump_enabled'] === 1,
+            'forwardType' => $forwardType,
+            'contId' => $contId,
+            'link' => $link,
             'jump' => $jump,
         );
     }
@@ -179,21 +185,43 @@ function normalize_nav_button($btn)
         return null;
     }
 
+    $forwardType = sanitize_nav_forward_type(isset($btn['forwardType']) ? $btn['forwardType'] : '');
+    $contId = sanitize_cont_id(isset($btn['contId']) ? $btn['contId'] : '');
+    $link = sanitize_url(isset($btn['link']) ? $btn['link'] : '', 500);
+
     $jump = null;
     if (isset($btn['jump']) && is_array($btn['jump'])) {
         $jump = normalize_jump($btn['jump']);
+    }
+    if ($jump === null) {
+        $draft = array('forwardType' => $forwardType);
+        if ($forwardType === '6') {
+            $draft['link'] = $link;
+        } else {
+            $draft['contId'] = $contId;
+        }
+        $jump = normalize_jump($draft);
+    }
+    if ($jump) {
+        $forwardType = $jump['forwardType'];
+        $contId = isset($jump['contId']) ? $jump['contId'] : '';
+        $link = isset($jump['link']) ? $jump['link'] : '';
     }
 
     return array(
         'img' => $img,
         'alt' => $alt,
+        'visible' => !isset($btn['visible']) || !empty($btn['visible']),
+        'forwardType' => $forwardType,
+        'contId' => $contId,
+        'link' => $link,
         'jump' => $jump,
     );
 }
 
 function normalize_jump($jump)
 {
-    $forwardType = sanitize_forward_type(isset($jump['forwardType']) ? $jump['forwardType'] : '');
+    $forwardType = sanitize_nav_forward_type(isset($jump['forwardType']) ? $jump['forwardType'] : '');
     if ($forwardType === '') {
         return null;
     }
@@ -234,7 +262,20 @@ function sanitize_nav_image_path($path)
 
 function public_site_config()
 {
-    return read_site_config();
+    $config = read_site_config();
+    $visibleButtons = array();
+    foreach ($config['navButtons'] as $btn) {
+        if (empty($btn['visible'])) {
+            continue;
+        }
+        $visibleButtons[] = array(
+            'img' => $btn['img'],
+            'alt' => $btn['alt'],
+            'jump' => isset($btn['jump']) ? $btn['jump'] : null,
+        );
+    }
+    $config['navButtons'] = $visibleButtons;
+    return $config;
 }
 
 function save_live_from_post($post)
@@ -299,8 +340,10 @@ function save_waterfall_from_post($post)
 {
     try {
         $rawIds = isset($post['waterfall_cont_ids']) ? $post['waterfall_cont_ids'] : '';
+        // 表单约定空格/换行分隔；顺带把残留逗号当空白，避免中英文逗号混用
+        $rawIds = preg_replace('/[,，]+/u', ' ', (string) $rawIds);
         $ids = array();
-        foreach (preg_split('/[\s,，]+/', trim($rawIds)) as $id) {
+        foreach (preg_split('/\s+/', trim($rawIds)) as $id) {
             $clean = sanitize_cont_id($id);
             if ($clean !== '') {
                 $ids[] = $clean;
@@ -356,27 +399,23 @@ function save_nav_from_post($post, $files)
                 continue;
             }
 
-            $enabled = !empty($post['nav_enabled'][$index]);
-            $jump = null;
-            if ($enabled) {
-                $forwardType = sanitize_forward_type(isset($post['nav_forward_type'][$index]) ? $post['nav_forward_type'][$index] : '');
-                if ($forwardType === '6') {
-                    $link = sanitize_url(isset($post['nav_link'][$index]) ? $post['nav_link'][$index] : '', 500);
-                    if ($link !== '') {
-                        $jump = array('forwardType' => '6', 'link' => $link);
-                    }
-                } elseif ($forwardType !== '') {
-                    $contId = sanitize_cont_id(isset($post['nav_cont_id'][$index]) ? $post['nav_cont_id'][$index] : '');
-                    if ($contId !== '') {
-                        $jump = array('forwardType' => $forwardType, 'contId' => $contId);
-                    }
-                }
+            $visible = !empty($post['nav_visible'][$index]);
+            $forwardType = sanitize_nav_forward_type(isset($post['nav_forward_type'][$index]) ? $post['nav_forward_type'][$index] : '');
+            $contId = sanitize_cont_id(isset($post['nav_cont_id'][$index]) ? $post['nav_cont_id'][$index] : '');
+            $link = sanitize_url(isset($post['nav_link'][$index]) ? $post['nav_link'][$index] : '', 500);
+            if ($forwardType === '6') {
+                $contId = '';
+            } else {
+                $link = '';
             }
 
             $buttons[] = array(
                 'img' => $img,
                 'alt' => $alt,
-                'jump' => $jump,
+                'visible' => $visible,
+                'forwardType' => $forwardType,
+                'contId' => $contId,
+                'link' => $link,
             );
         }
 
@@ -396,16 +435,15 @@ function save_nav_from_post($post, $files)
         );
 
         foreach ($buttons as $sort => $btn) {
-            $jump = isset($btn['jump']) && is_array($btn['jump']) ? $btn['jump'] : null;
-            $forwardType = $jump ? $jump['forwardType'] : null;
-            $contId = ($jump && isset($jump['contId'])) ? $jump['contId'] : null;
-            $link = ($jump && isset($jump['link'])) ? $jump['link'] : null;
+            $forwardType = !empty($btn['forwardType']) ? $btn['forwardType'] : null;
+            $contId = !empty($btn['contId']) ? $btn['contId'] : null;
+            $link = !empty($btn['link']) ? $btn['link'] : null;
 
             $insert->execute(array(
                 $sort + 1,
                 $btn['img'],
                 $btn['alt'],
-                $jump ? 1 : 0,
+                !empty($btn['visible']) ? 1 : 0,
                 $forwardType,
                 $contId,
                 $link,

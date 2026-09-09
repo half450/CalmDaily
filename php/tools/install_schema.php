@@ -4,6 +4,10 @@
  * 在 ai_daily 库中创建 calmdaily_* 表并写入初始数据。
  * 用法（在 202 服务器上）：
  *   cd /path/to/circle && php php/tools/install_schema.php
+ *
+ * 依次执行：
+ *   sql/create_tables.sql
+ *   sql/insert_users.sql
  */
 if (php_sapi_name() !== 'cli') {
     exit("CLI only\n");
@@ -12,38 +16,53 @@ if (php_sapi_name() !== 'cli') {
 $root = dirname(dirname(__FILE__));
 require_once $root . '/lib/bootstrap.php';
 
-$sqlFile = dirname(dirname(dirname(__FILE__))) . '/sql/init_schema.sql';
-if (!is_file($sqlFile)) {
-    $sqlFile = dirname(dirname(dirname(__FILE__))) . '/../sql/init_schema.sql';
-}
-if (!is_file($sqlFile)) {
-    fwrite(STDERR, "SQL file not found: init_schema.sql\n");
-    exit(1);
+$sqlDir = dirname(dirname(dirname(__FILE__))) . '/sql';
+if (!is_dir($sqlDir)) {
+    $sqlDir = dirname(dirname(dirname(__FILE__))) . '/../sql';
 }
 
-$raw = file_get_contents($sqlFile);
-$statements = array();
-$buf = array();
-foreach (preg_split('/\r\n|\n|\r/', $raw) as $line) {
-    $trim = trim($line);
-    if ($trim === '' || strpos($trim, '--') === 0) {
-        continue;
+$files = array(
+    $sqlDir . '/create_tables.sql',
+    $sqlDir . '/insert_users.sql',
+);
+
+foreach ($files as $sqlFile) {
+    if (!is_file($sqlFile)) {
+        fwrite(STDERR, "SQL file not found: " . basename($sqlFile) . "\n");
+        exit(1);
     }
-    $buf[] = $line;
-    if (substr($trim, -1) === ';') {
-        $statements[] = implode("\n", $buf);
-        $buf = array();
+}
+
+function load_sql_statements($sqlFile)
+{
+    $raw = file_get_contents($sqlFile);
+    $statements = array();
+    $buf = array();
+    foreach (preg_split('/\r\n|\n|\r/', $raw) as $line) {
+        $trim = trim($line);
+        if ($trim === '' || strpos($trim, '--') === 0) {
+            continue;
+        }
+        $buf[] = $line;
+        if (substr($trim, -1) === ';') {
+            $statements[] = implode("\n", $buf);
+            $buf = array();
+        }
     }
+    return $statements;
 }
 
 try {
     $db = Db::get(app_config());
-    foreach ($statements as $sql) {
-        $sql = trim($sql);
-        if ($sql === '') {
-            continue;
+    foreach ($files as $sqlFile) {
+        echo "Running " . basename($sqlFile) . "...\n";
+        foreach (load_sql_statements($sqlFile) as $sql) {
+            $sql = trim($sql);
+            if ($sql === '') {
+                continue;
+            }
+            $db->exec($sql);
         }
-        $db->exec($sql);
     }
 
     $rows = $db->query("SHOW TABLES LIKE 'calmdaily_%'")->fetchAll();

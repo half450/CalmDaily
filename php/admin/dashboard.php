@@ -7,7 +7,7 @@ $message = '';
 $error = '';
 $dbError = get_db_last_error();
 $config = read_site_config();
-$forwardTypes = allowed_forward_types();
+$navForwardTypes = allowed_nav_forward_types();
 $activePanel = 'live';
 $username = isset($_SESSION['admin_username']) ? $_SESSION['admin_username'] : 'admin';
 
@@ -174,57 +174,141 @@ if (is_post()) {
       <section class="panel<?php echo $activePanel === 'nav' ? ' is-active' : ''; ?>" id="panel-nav" data-panel-section="nav">
         <p class="panel-head__eyebrow">NAV</p>
         <h2>导航按钮</h2>
-        <p class="hint">每项可设置：名称、图标、跳转类型（稿件/专题/外链等）、对应 ID。未勾选「启用跳转」时按钮不可点击。</p>
-        <form method="post" action="dashboard.php" enctype="multipart/form-data">
+        <p class="hint">可新增、删除、上下调整顺序。「是否显示」控制前端是否出现该按钮；类型与 ID / 外链可先留空，稍后再配。</p>
+        <form method="post" action="dashboard.php" enctype="multipart/form-data" id="navConfigForm">
           <input type="hidden" name="csrf_token" value="<?php echo e(csrf_token()); ?>" />
           <input type="hidden" name="action" value="nav" />
-          <div class="nav-table">
+          <div class="nav-table" id="navTable">
             <?php foreach ($config['navButtons'] as $i => $btn): ?>
               <?php
-                $jump = isset($btn['jump']) && is_array($btn['jump']) ? $btn['jump'] : null;
-                $ft = $jump ? $jump['forwardType'] : '9';
-                $contId = ($jump && isset($jump['contId'])) ? $jump['contId'] : '';
-                $link = ($jump && isset($jump['link'])) ? $jump['link'] : '';
+                $visible = !isset($btn['visible']) || !empty($btn['visible']);
+                $ft = !empty($btn['forwardType']) ? $btn['forwardType'] : '54';
+                if (!isset($navForwardTypes[$ft])) {
+                    $ft = '54';
+                }
+                $contId = isset($btn['contId']) ? $btn['contId'] : '';
+                $link = isset($btn['link']) ? $btn['link'] : '';
+                $isLink = ($ft === '6');
+                $img = isset($btn['img']) ? $btn['img'] : '';
               ?>
-              <div class="nav-row">
-                <div class="nav-preview">
-                  <img src="../../html/<?php echo e($btn['img']); ?>" alt="" />
+              <div class="nav-row" data-nav-row>
+                <div class="nav-side">
+                  <div class="nav-preview">
+                    <?php if ($img !== ''): ?>
+                      <img src="../../html/<?php echo e($img); ?>" alt="" data-nav-preview />
+                    <?php else: ?>
+                      <div class="nav-preview__empty" data-nav-preview-empty>无图</div>
+                      <img src="" alt="" data-nav-preview hidden />
+                    <?php endif; ?>
+                  </div>
+                  <div class="nav-order-btns">
+                    <button type="button" class="ghost-button nav-order-btn" data-nav-up title="上移">↑</button>
+                    <button type="button" class="ghost-button nav-order-btn" data-nav-down title="下移">↓</button>
+                  </div>
                 </div>
                 <div class="nav-fields">
-                  <input type="hidden" name="nav_img_existing[<?php echo $i; ?>]" value="<?php echo e($btn['img']); ?>" />
-                  <label>按钮名称
-                    <input type="text" name="nav_alt[<?php echo $i; ?>]" value="<?php echo e($btn['alt']); ?>" maxlength="40" required />
-                  </label>
-                  <label>更换图标（PNG/JPG/GIF，≤500KB）
-                    <input type="file" name="nav_img[<?php echo $i; ?>]" accept="image/png,image/jpeg,image/gif" />
-                  </label>
-                  <label class="check-row">
-                    <input type="checkbox" name="nav_enabled[<?php echo $i; ?>]" value="1" <?php echo $jump ? 'checked' : ''; ?> />
-                    启用跳转
-                  </label>
-                  <div class="grid-2">
-                    <label>类型 (forwardType)
-                      <select name="nav_forward_type[<?php echo $i; ?>]">
-                        <?php foreach ($forwardTypes as $value => $label): ?>
-                          <option value="<?php echo e($value); ?>" <?php echo $ft === $value ? 'selected' : ''; ?>><?php echo e($value . ' · ' . $label); ?></option>
+                  <input type="hidden" name="nav_img_existing[<?php echo $i; ?>]" value="<?php echo e($img); ?>" data-nav-existing />
+                  <div class="nav-line nav-line--identity">
+                    <label class="nav-field-grow">按钮名称
+                      <input type="text" name="nav_alt[<?php echo $i; ?>]" value="<?php echo e($btn['alt']); ?>" maxlength="40" required data-nav-alt />
+                    </label>
+                    <label class="nav-field-file">更换图标
+                      <input type="file" name="nav_img[<?php echo $i; ?>]" accept="image/png,image/jpeg,image/gif" data-nav-file />
+                    </label>
+                  </div>
+                  <div class="nav-line nav-line--jump">
+                    <label class="toggle-field">
+                      <span class="toggle-field__text">是否显示</span>
+                      <span class="toggle">
+                        <input type="checkbox" name="nav_visible[<?php echo $i; ?>]" value="1" <?php echo $visible ? 'checked' : ''; ?> data-nav-visible />
+                        <span class="toggle__ui" aria-hidden="true"><span class="toggle__knob"></span></span>
+                      </span>
+                    </label>
+                    <label class="nav-field-type">类型
+                      <select name="nav_forward_type[<?php echo $i; ?>]" data-nav-type>
+                        <?php foreach ($navForwardTypes as $value => $label): ?>
+                          <option value="<?php echo e($value); ?>" <?php echo $ft === $value ? 'selected' : ''; ?>><?php echo e($label); ?></option>
                         <?php endforeach; ?>
                       </select>
                     </label>
-                    <label>内容 ID (contId)
-                      <input type="text" name="nav_cont_id[<?php echo $i; ?>]" value="<?php echo e($contId); ?>" maxlength="32" />
+                    <label class="nav-field-id" data-nav-id-wrap <?php echo $isLink ? 'hidden' : ''; ?>>内容 ID
+                      <input type="text" name="nav_cont_id[<?php echo $i; ?>]" value="<?php echo e($contId); ?>" maxlength="32" data-nav-cont />
                     </label>
                   </div>
-                  <label>外链 URL（类型选「6 · 外链」时填写）
-                    <input type="url" name="nav_link[<?php echo $i; ?>]" value="<?php echo e($link); ?>" maxlength="500" />
+                  <label class="nav-link-field" data-nav-link-wrap <?php echo $isLink ? '' : 'hidden' ?>>外链地址
+                    <input type="url" name="nav_link[<?php echo $i; ?>]" value="<?php echo e($link); ?>" maxlength="500" placeholder="https://" data-nav-link />
                   </label>
+                  <div class="nav-row-actions">
+                    <button type="button" class="ghost-button nav-remove-btn" data-nav-remove>删除</button>
+                  </div>
                 </div>
               </div>
             <?php endforeach; ?>
           </div>
-          <div class="btn-row">
-            <button type="submit" class="primary-button">保存导航按钮</button>
+
+          <template id="navRowTemplate">
+            <div class="nav-row" data-nav-row>
+              <div class="nav-side">
+                <div class="nav-preview">
+                  <div class="nav-preview__empty" data-nav-preview-empty>无图</div>
+                  <img src="" alt="" data-nav-preview hidden />
+                </div>
+                <div class="nav-order-btns">
+                  <button type="button" class="ghost-button nav-order-btn" data-nav-up title="上移">↑</button>
+                  <button type="button" class="ghost-button nav-order-btn" data-nav-down title="下移">↓</button>
+                </div>
+              </div>
+              <div class="nav-fields">
+                <input type="hidden" name="nav_img_existing[__i__]" value="" data-nav-existing />
+                <div class="nav-line nav-line--identity">
+                  <label class="nav-field-grow">按钮名称
+                    <input type="text" name="nav_alt[__i__]" value="" maxlength="40" required data-nav-alt />
+                  </label>
+                  <label class="nav-field-file">更换图标
+                    <input type="file" name="nav_img[__i__]" accept="image/png,image/jpeg,image/gif" data-nav-file />
+                  </label>
+                </div>
+                <div class="nav-line nav-line--jump">
+                  <label class="toggle-field">
+                    <span class="toggle-field__text">是否显示</span>
+                    <span class="toggle">
+                      <input type="checkbox" name="nav_visible[__i__]" value="1" checked data-nav-visible />
+                      <span class="toggle__ui" aria-hidden="true"><span class="toggle__knob"></span></span>
+                    </span>
+                  </label>
+                  <label class="nav-field-type">类型
+                    <select name="nav_forward_type[__i__]" data-nav-type>
+                      <?php foreach ($navForwardTypes as $value => $label): ?>
+                        <option value="<?php echo e($value); ?>"><?php echo e($label); ?></option>
+                      <?php endforeach; ?>
+                    </select>
+                  </label>
+                  <label class="nav-field-id" data-nav-id-wrap>内容 ID
+                    <input type="text" name="nav_cont_id[__i__]" value="" maxlength="32" data-nav-cont />
+                  </label>
+                </div>
+                <label class="nav-link-field" data-nav-link-wrap hidden>外链地址
+                  <input type="url" name="nav_link[__i__]" value="" maxlength="500" placeholder="https://" data-nav-link />
+                </label>
+                <div class="nav-row-actions">
+                  <button type="button" class="ghost-button nav-remove-btn" data-nav-remove>删除</button>
+                </div>
+              </div>
+            </div>
+          </template>
+
+          <div class="btn-row nav-form-actions">
+            <button type="button" class="secondary-button" id="navAddBtn">新增按钮</button>
+            <button type="submit" class="primary-button" id="navSaveBtn">保存导航按钮</button>
           </div>
         </form>
+        <div class="nav-save-toast" id="navSaveToast" hidden>
+          <p>有未保存的修改，请点击保存</p>
+          <div class="nav-save-toast__actions">
+            <button type="button" class="secondary-button" id="navScrollBottomBtn">一键到底</button>
+            <button type="button" class="primary-button" id="navSaveToastBtn">保存</button>
+          </div>
+        </div>
       </section>
 
       <section class="panel<?php echo $activePanel === 'waterfall' ? ' is-active' : ''; ?>" id="panel-waterfall" data-panel-section="waterfall">
@@ -237,8 +321,8 @@ if (is_post()) {
             <input type="checkbox" name="waterfall_show_time" value="1" <?php echo !empty($config['waterfall']['showTime']) ? 'checked' : ''; ?> />
             显示稿件发布时间
           </label>
-          <label>专题 ID 列表（逗号或换行分隔）
-            <textarea name="waterfall_cont_ids" rows="3"><?php echo e(implode(', ', $config['waterfall']['contIds'])); ?></textarea>
+          <label>专题 ID 列表（空格或换行分隔）
+            <textarea name="waterfall_cont_ids" rows="3"><?php echo e(implode("\n", $config['waterfall']['contIds'])); ?></textarea>
           </label>
           <div class="btn-row">
             <button type="submit" class="primary-button">保存瀑布流配置</button>
@@ -451,6 +535,190 @@ if (is_post()) {
       } else {
         setUpdateEnabled(false);
       }
+    })();
+
+    (function () {
+      var form = document.getElementById("navConfigForm");
+      var table = document.getElementById("navTable");
+      var addBtn = document.getElementById("navAddBtn");
+      var tpl = document.getElementById("navRowTemplate");
+      var toast = document.getElementById("navSaveToast");
+      var toastBtn = document.getElementById("navSaveToastBtn");
+      var scrollBottomBtn = document.getElementById("navScrollBottomBtn");
+      if (!form || !table || !tpl) return;
+
+      var dirty = false;
+      var submitting = false;
+
+      function setDirty(on) {
+        dirty = !!on;
+        if (!toast) return;
+        if (dirty) toast.removeAttribute("hidden");
+        else toast.setAttribute("hidden", "hidden");
+      }
+
+      function syncNavRow(row) {
+        var typeSelect = row.querySelector("[data-nav-type]");
+        var idWrap = row.querySelector("[data-nav-id-wrap]");
+        var linkWrap = row.querySelector("[data-nav-link-wrap]");
+        if (!typeSelect || !idWrap || !linkWrap) return;
+        var isLink = typeSelect.value === "6";
+        if (isLink) {
+          idWrap.setAttribute("hidden", "hidden");
+          linkWrap.removeAttribute("hidden");
+        } else {
+          linkWrap.setAttribute("hidden", "hidden");
+          idWrap.removeAttribute("hidden");
+        }
+      }
+
+      function reindexRows() {
+        var rows = table.querySelectorAll("[data-nav-row]");
+        for (var i = 0; i < rows.length; i++) {
+          var row = rows[i];
+          var fields = row.querySelectorAll("[name]");
+          for (var j = 0; j < fields.length; j++) {
+            var el = fields[j];
+            var name = el.getAttribute("name") || "";
+            el.setAttribute("name", name.replace(/\[\d+\]|\[__i__\]/, "[" + i + "]"));
+          }
+        }
+      }
+
+      function bindRow(row) {
+        var typeSelect = row.querySelector("[data-nav-type]");
+        if (typeSelect) {
+          typeSelect.addEventListener("change", function () {
+            syncNavRow(row);
+            setDirty(true);
+          });
+        }
+        syncNavRow(row);
+
+        var fileInput = row.querySelector("[data-nav-file]");
+        if (fileInput) {
+          fileInput.addEventListener("change", function () {
+            var file = fileInput.files && fileInput.files[0];
+            var img = row.querySelector("[data-nav-preview]");
+            var empty = row.querySelector("[data-nav-preview-empty]");
+            setDirty(true);
+            if (!file || !img) return;
+            var url = URL.createObjectURL(file);
+            img.src = url;
+            img.removeAttribute("hidden");
+            if (empty) empty.setAttribute("hidden", "hidden");
+          });
+        }
+      }
+
+      table.addEventListener("click", function (e) {
+        var t = e.target;
+        if (!t || !t.getAttribute) return;
+        var row = t.closest ? t.closest("[data-nav-row]") : null;
+        if (!row) return;
+
+        if (t.getAttribute("data-nav-up") !== null) {
+          var prev = row.previousElementSibling;
+          if (prev) {
+            table.insertBefore(row, prev);
+            reindexRows();
+            setDirty(true);
+          }
+          return;
+        }
+        if (t.getAttribute("data-nav-down") !== null) {
+          var next = row.nextElementSibling;
+          if (next) {
+            table.insertBefore(next, row);
+            reindexRows();
+            setDirty(true);
+          }
+          return;
+        }
+        if (t.getAttribute("data-nav-remove") !== null) {
+          var rows = table.querySelectorAll("[data-nav-row]");
+          if (rows.length <= 1) {
+            alert("至少保留一个导航按钮。");
+            return;
+          }
+          if (confirm("确定删除这个导航按钮？")) {
+            row.parentNode.removeChild(row);
+            reindexRows();
+            setDirty(true);
+          }
+        }
+      });
+
+      form.addEventListener("input", function () {
+        setDirty(true);
+      });
+      form.addEventListener("change", function () {
+        setDirty(true);
+      });
+
+      if (addBtn) {
+        addBtn.addEventListener("click", function () {
+          var node = document.importNode(tpl.content, true);
+          var row = node.querySelector("[data-nav-row]");
+          table.appendChild(node);
+          bindRow(row);
+          reindexRows();
+          setDirty(true);
+          row.scrollIntoView({ behavior: "smooth", block: "center" });
+        });
+      }
+
+      if (toastBtn) {
+        toastBtn.addEventListener("click", function () {
+          var saveBtn = document.getElementById("navSaveBtn");
+          if (saveBtn) saveBtn.click();
+          else if (typeof form.requestSubmit === "function") form.requestSubmit();
+        });
+      }
+
+      if (scrollBottomBtn) {
+        scrollBottomBtn.addEventListener("click", function () {
+          var actions = document.querySelector(".nav-form-actions");
+          if (actions && actions.scrollIntoView) {
+            actions.scrollIntoView({ behavior: "smooth", block: "end" });
+          } else {
+            window.scrollTo(0, document.documentElement.scrollHeight);
+          }
+        });
+      }
+
+      form.addEventListener("submit", function (e) {
+        reindexRows();
+        var rows = table.querySelectorAll("[data-nav-row]");
+        for (var i = 0; i < rows.length; i++) {
+          var row = rows[i];
+          var existing = row.querySelector("[data-nav-existing]");
+          var fileInput = row.querySelector("[data-nav-file]");
+          var hasExisting = existing && existing.value;
+          var hasFile = fileInput && fileInput.files && fileInput.files.length;
+          if (!hasExisting && !hasFile) {
+            e.preventDefault();
+            alert("新增按钮需要上传图标。");
+            if (fileInput) fileInput.focus();
+            return false;
+          }
+        }
+        submitting = true;
+        setDirty(false);
+      });
+
+      window.addEventListener("beforeunload", function (e) {
+        if (!dirty || submitting) return;
+        e.preventDefault();
+        e.returnValue = "有未保存的修改";
+        return e.returnValue;
+      });
+
+      var existing = table.querySelectorAll("[data-nav-row]");
+      for (var i = 0; i < existing.length; i++) {
+        bindRow(existing[i]);
+      }
+      reindexRows();
     })();
   </script>
 </body>

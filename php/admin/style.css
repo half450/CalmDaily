@@ -291,11 +291,217 @@ textarea:focus {
   background: rgba(255, 255, 255, 0.55);
 }
 
+.nav-side {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+
+.nav-preview {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 72px;
+  height: 72px;
+}
+
 .nav-preview img {
   width: 72px;
   height: 72px;
   object-fit: contain;
   display: block;
+}
+
+.nav-preview__empty {
+  width: 72px;
+  height: 72px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 14px;
+  border: 1px dashed #d7b897;
+  color: #a07a52;
+  font-size: 12px;
+  background: rgba(255, 255, 255, 0.7);
+}
+
+.nav-order-btns {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 100%;
+}
+
+.nav-order-btn {
+  width: 100%;
+  min-width: 0;
+  padding: 6px 0;
+  border-radius: 10px;
+}
+
+.nav-fields {
+  min-width: 0;
+  display: grid;
+  gap: 10px;
+}
+
+.nav-fields > label {
+  margin-bottom: 0;
+}
+
+.nav-line {
+  display: grid;
+  gap: 12px;
+  align-items: end;
+}
+
+.nav-line--identity {
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+}
+
+.nav-line--jump {
+  grid-template-columns: auto minmax(120px, 0.9fr) minmax(0, 1.1fr);
+}
+
+.nav-line label {
+  margin-bottom: 0;
+  min-width: 0;
+}
+
+.nav-field-file input[type="file"] {
+  padding: 9px 10px;
+}
+
+.nav-row-actions {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.nav-remove-btn {
+  color: #a14a3a;
+  border-color: #e2b4a8;
+}
+
+.nav-form-actions {
+  margin-top: 16px;
+}
+
+.nav-save-toast {
+  position: fixed;
+  left: 50%;
+  bottom: 20px;
+  z-index: 40;
+  transform: translateX(-50%);
+  width: min(calc(100% - 24px), 560px);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: 18px;
+  border: 1px solid rgba(224, 160, 90, 0.55);
+  background: rgba(255, 248, 236, 0.97);
+  box-shadow: 0 12px 32px rgba(120, 72, 24, 0.18);
+}
+
+.nav-save-toast[hidden] {
+  display: none !important;
+}
+
+.nav-save-toast p {
+  margin: 0;
+  color: #7a4e28;
+  font-size: 13px;
+  line-height: 1.45;
+  font-weight: 600;
+}
+
+.nav-save-toast__actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.nav-save-toast .primary-button,
+.nav-save-toast .secondary-button {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
+.toggle-field {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-bottom: 0;
+  white-space: nowrap;
+}
+
+.toggle-field__text {
+  line-height: 1.2;
+}
+
+.toggle {
+  position: relative;
+  display: inline-flex;
+  width: 52px;
+  height: 30px;
+  margin-top: 0;
+  cursor: pointer;
+}
+
+.toggle input {
+  position: absolute;
+  opacity: 0;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+}
+
+.toggle__ui {
+  position: relative;
+  display: block;
+  width: 52px;
+  height: 30px;
+  border-radius: 999px;
+  background: #d8c4ae;
+  border: 1px solid #c9ad90;
+  box-shadow: inset 0 1px 2px rgba(90, 52, 24, 0.12);
+  transition: background 0.2s ease, border-color 0.2s ease;
+}
+
+.toggle__knob {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 3px rgba(90, 52, 24, 0.25);
+  transition: transform 0.2s ease;
+}
+
+.toggle input:checked + .toggle__ui {
+  background: linear-gradient(180deg, #efb26a, #e0893a);
+  border-color: #e0a05a;
+}
+
+.toggle input:checked + .toggle__ui .toggle__knob {
+  transform: translateX(22px);
+}
+
+.toggle input:focus-visible + .toggle__ui {
+  box-shadow: 0 0 0 3px rgba(224, 165, 106, 0.28);
+}
+
+.nav-link-field[hidden],
+.nav-field-id[hidden],
+.nav-preview__empty[hidden],
+.nav-preview img[hidden] {
+  display: none !important;
 }
 
 .muted-panel {
@@ -320,5 +526,39 @@ textarea:focus {
   .grid-2,
   .nav-row {
     grid-template-columns: 1fr;
+  }
+
+  .nav-side {
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .nav-order-btns {
+    flex-direction: row;
+    width: auto;
+  }
+
+  .nav-order-btn {
+    width: 44px;
+  }
+
+  .nav-line--identity,
+  .nav-line--jump {
+    grid-template-columns: 1fr;
+  }
+
+  .toggle-field {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 12px;
+    border: 1px solid #e2c9a8;
+    border-radius: 16px;
+    background: rgba(255, 255, 255, 0.75);
+  }
+
+  .toggle-field__text {
+    margin-top: 0;
   }
 }
