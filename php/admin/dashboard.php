@@ -149,31 +149,24 @@ if (is_post()) {
       <section class="panel<?php echo $activePanel === 'live' ? ' is-active' : ''; ?>" id="panel-live" data-panel-section="live">
         <p class="panel-head__eyebrow">LIVE</p>
         <h2>直播配置</h2>
-        <p class="hint">粘贴直播详情页链接即可，例如 <code>https://wap.cyol.com/liveDetail/1464882</code>。系统会自动识别稿件 ID，并拉取标题与直播状态。</p>
-        <form method="post" action="dashboard.php">
+        <p class="hint">粘贴直播详情页链接后会自动解析，例如 <code>https://wap.cyol.com/liveDetail/1464882</code>。解析成功前不能更新配置。</p>
+        <form method="post" action="dashboard.php" id="liveConfigForm">
           <input type="hidden" name="csrf_token" value="<?php echo e(csrf_token()); ?>" />
+          <input type="hidden" name="action" value="live" />
           <label class="check-row">
             <input type="checkbox" name="live_enabled" value="1" <?php echo !empty($liveForm['enabled']) ? 'checked' : ''; ?> />
             显示直播区块
           </label>
           <label>直播链接
-            <input type="text" name="live_page_url" value="<?php echo e($liveForm['pageUrl']); ?>" maxlength="500" required placeholder="https://wap.cyol.com/liveDetail/1464882" />
+            <input type="text" name="live_page_url" id="livePageUrl" value="<?php echo e($liveForm['pageUrl']); ?>" maxlength="500" required placeholder="https://wap.cyol.com/liveDetail/1464882" autocomplete="off" />
           </label>
           <label>直播标题（可修改）
-            <input type="text" name="live_title" value="<?php echo e($liveForm['title']); ?>" maxlength="120" placeholder="解析后自动填入，也可手动修改" />
+            <input type="text" name="live_title" id="liveTitle" value="<?php echo e($liveForm['title']); ?>" maxlength="120" placeholder="解析成功后自动填入，也可手动修改" />
           </label>
-          <?php if ($liveForm['statusText'] !== '' || $liveForm['contId'] !== ''): ?>
-            <p class="live-status">
-              <?php if ($liveForm['contId'] !== ''): ?>稿件 ID：<code><?php echo e($liveForm['contId']); ?></code><?php endif; ?>
-              <?php if ($liveForm['statusText'] !== ''): ?>
-                <?php if ($liveForm['contId'] !== ''): ?> · <?php endif; ?>
-                状态：<strong><?php echo e($liveForm['statusText']); ?></strong>
-              <?php endif; ?>
-            </p>
-          <?php endif; ?>
+          <p class="live-status" id="liveStatusBox">粘贴链接后将自动解析</p>
+          <p class="hint" id="liveParseHint" aria-live="polite"></p>
           <div class="btn-row">
-            <button type="submit" class="ghost-button" name="action" value="live_parse">解析直播信息</button>
-            <button type="submit" class="primary-button" name="action" value="live">更新直播配置</button>
+            <button type="submit" class="primary-button" id="liveUpdateBtn" name="action" value="live" disabled>更新直播配置</button>
           </div>
         </form>
       </section>
@@ -280,36 +273,184 @@ if (is_post()) {
   <script>
     (function () {
       var tabs = document.getElementById("panelTabs");
-      if (!tabs) return;
-      var buttons = tabs.querySelectorAll("[data-panel]");
-      var sections = document.querySelectorAll("[data-panel-section]");
+      if (tabs) {
+        var buttons = tabs.querySelectorAll("[data-panel]");
+        var sections = document.querySelectorAll("[data-panel-section]");
 
-      function showPanel(name) {
-        for (var i = 0; i < buttons.length; i++) {
-          var btn = buttons[i];
-          if (btn.getAttribute("data-panel") === name) {
-            btn.className = "secondary-button secondary-button--active";
-          } else {
-            btn.className = "secondary-button";
+        function showPanel(name) {
+          for (var i = 0; i < buttons.length; i++) {
+            var btn = buttons[i];
+            if (btn.getAttribute("data-panel") === name) {
+              btn.className = "secondary-button secondary-button--active";
+            } else {
+              btn.className = "secondary-button";
+            }
+          }
+          for (var j = 0; j < sections.length; j++) {
+            var sec = sections[j];
+            if (sec.getAttribute("data-panel-section") === name) {
+              sec.className = "panel is-active";
+            } else {
+              sec.className = "panel";
+            }
           }
         }
-        for (var j = 0; j < sections.length; j++) {
-          var sec = sections[j];
-          if (sec.getAttribute("data-panel-section") === name) {
-            sec.className = "panel is-active";
-          } else {
-            sec.className = "panel";
-          }
-        }
+
+        tabs.addEventListener("click", function (e) {
+          var t = e.target;
+          if (!t || !t.getAttribute) return;
+          var name = t.getAttribute("data-panel");
+          if (!name) return;
+          showPanel(name);
+        });
       }
 
-      tabs.addEventListener("click", function (e) {
-        var t = e.target;
-        if (!t || !t.getAttribute) return;
-        var name = t.getAttribute("data-panel");
-        if (!name) return;
-        showPanel(name);
+      var form = document.getElementById("liveConfigForm");
+      var urlInput = document.getElementById("livePageUrl");
+      var titleInput = document.getElementById("liveTitle");
+      var updateBtn = document.getElementById("liveUpdateBtn");
+      var statusBox = document.getElementById("liveStatusBox");
+      var hint = document.getElementById("liveParseHint");
+      var csrfInput = form ? form.querySelector('input[name="csrf_token"]') : null;
+      if (!form || !urlInput || !updateBtn || !csrfInput || !statusBox) return;
+
+      var parsedUrl = "";
+      var timer = null;
+      var seq = 0;
+
+      function escapeHtml(str) {
+        return String(str || "")
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;");
+      }
+
+      function setUpdateEnabled(on) {
+        updateBtn.disabled = !on;
+      }
+
+      function setHint(msg, type) {
+        if (!hint) return;
+        hint.textContent = msg || "";
+        hint.className = "hint";
+        if (type === "error") hint.className = "hint live-parse-hint-error";
+        if (type === "ok") hint.className = "hint live-parse-hint-ok";
+      }
+
+      function renderStatus(contId, status) {
+        if (!contId && !status) {
+          statusBox.textContent = "粘贴链接后将自动解析";
+          return;
+        }
+        var html = "";
+        if (contId) {
+          html += "稿件 ID：<code>" + escapeHtml(contId) + "</code>";
+        }
+        if (status) {
+          if (contId) html += " · ";
+          html += "状态：<strong>" + escapeHtml(status) + "</strong>";
+        }
+        statusBox.innerHTML = html;
+      }
+
+      function markUnparsed(reason) {
+        parsedUrl = "";
+        setUpdateEnabled(false);
+        if (reason) setHint(reason, "error");
+      }
+
+      function parseNow(trigger) {
+        var url = (urlInput.value || "").replace(/^\s+|\s+$/g, "");
+        if (!url) {
+          markUnparsed("请先粘贴直播链接。");
+          renderStatus("", "");
+          return;
+        }
+        if (url === parsedUrl) {
+          setUpdateEnabled(true);
+          return;
+        }
+
+        var mySeq = ++seq;
+        setUpdateEnabled(false);
+        setHint(trigger === "paste" ? "正在解析粘贴的链接…" : "正在解析直播信息…", "");
+
+        var body =
+          "csrf_token=" +
+          encodeURIComponent(csrfInput.value) +
+          "&live_page_url=" +
+          encodeURIComponent(url);
+
+        var xhr = new XMLHttpRequest();
+        xhr.open("POST", "parse_live.php", true);
+        xhr.setRequestHeader("Content-Type", "application/x-www-form-urlencoded; charset=UTF-8");
+        xhr.onreadystatechange = function () {
+          if (xhr.readyState !== 4 || mySeq !== seq) return;
+          var json = null;
+          try {
+            json = JSON.parse(xhr.responseText || "");
+          } catch (e) {
+            markUnparsed("解析接口返回异常，请稍后重试。");
+            return;
+          }
+          if (!json || !json.ok || !json.data) {
+            markUnparsed((json && json.message) || "解析失败");
+            renderStatus("", "解析失败");
+            return;
+          }
+
+          var data = json.data;
+          if (data.pageUrl) urlInput.value = data.pageUrl;
+          if (data.title) titleInput.value = data.title;
+          renderStatus(data.contId || "", data.statusText || "");
+          parsedUrl = (urlInput.value || "").replace(/^\s+|\s+$/g, "");
+          setUpdateEnabled(true);
+          setHint("解析成功，可修改标题后更新配置。当前状态：" + (data.statusText || ""), "ok");
+        };
+        xhr.onerror = function () {
+          if (mySeq !== seq) return;
+          markUnparsed("网络错误，解析失败。");
+        };
+        xhr.send(body);
+      }
+
+      function scheduleParse() {
+        setUpdateEnabled(false);
+        if (timer) clearTimeout(timer);
+        timer = setTimeout(function () {
+          parseNow("input");
+        }, 450);
+      }
+
+      urlInput.addEventListener("paste", function () {
+        setUpdateEnabled(false);
+        setTimeout(function () {
+          parseNow("paste");
+        }, 0);
       });
+
+      urlInput.addEventListener("input", function () {
+        parsedUrl = "";
+        setUpdateEnabled(false);
+        setHint("链接已变更，等待自动解析…", "");
+        scheduleParse();
+      });
+
+      form.addEventListener("submit", function (e) {
+        var url = (urlInput.value || "").replace(/^\s+|\s+$/g, "");
+        if (updateBtn.disabled || !parsedUrl || url !== parsedUrl) {
+          e.preventDefault();
+          setHint("请等待直播链接解析成功后再更新。", "error");
+          return false;
+        }
+      });
+
+      if ((urlInput.value || "").replace(/^\s+|\s+$/g, "")) {
+        parseNow("init");
+      } else {
+        setUpdateEnabled(false);
+      }
     })();
   </script>
 </body>

@@ -197,10 +197,17 @@ textarea:focus {
   color: #8a4d18;
 }
 
-.primary-button:active,
-.ghost-button:active,
-.secondary-button:active {
-  opacity: 0.88;
+.primary-button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.live-parse-hint-error {
+  color: #c41d1d;
+}
+
+.live-parse-hint-ok {
+  color: #2f7a28;
 }
 
 .btn-row {
