@@ -74,6 +74,32 @@ button {
 
 button:active { opacity: 0.85; }
 
+.btn-row {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.btn-row button {
+  width: auto;
+  flex: 1;
+  min-width: 140px;
+}
+
+button.btn-secondary {
+  background: #445066;
+}
+
+.live-status {
+  margin: 0 0 14px;
+  padding: 10px 12px;
+  background: #f7f8fa;
+  border-radius: 10px;
+  font-size: 13px;
+  color: #555;
+  line-height: 1.5;
+}
+
 .hint, .muted {
   color: #888;
   font-size: 13px;

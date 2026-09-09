@@ -8,6 +8,7 @@ define('UPLOAD_DIR', PHP_ROOT . '/../html/assets/nav-uploads');
 require_once dirname(__FILE__) . '/security.php';
 require_once dirname(__FILE__) . '/Db.php';
 require_once dirname(__FILE__) . '/config_store.php';
+require_once dirname(__FILE__) . '/live_api.php';
 require_once dirname(__FILE__) . '/auth.php';
 
 function app_config()

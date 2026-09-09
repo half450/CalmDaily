@@ -9,6 +9,14 @@ $dbError = get_db_last_error();
 $config = read_site_config();
 $forwardTypes = allowed_forward_types();
 
+$liveForm = array(
+    'pageUrl' => live_detail_page_url($config['live']['contId']),
+    'title' => $config['live']['title'],
+    'enabled' => !empty($config['live']['enabled']),
+    'contId' => $config['live']['contId'],
+    'statusText' => '',
+);
+
 if (is_post()) {
     if (!verify_csrf(isset($_POST['csrf_token']) ? $_POST['csrf_token'] : '')) {
         $error = '请求无效，请刷新页面后重试。';
@@ -16,9 +24,37 @@ if (is_post()) {
         $action = isset($_POST['action']) ? $_POST['action'] : '';
         $ok = false;
 
-        if ($action === 'live') {
+        if ($action === 'live_parse') {
+            $pageInput = isset($_POST['live_page_url']) ? $_POST['live_page_url'] : '';
+            $titleOverride = isset($_POST['live_title']) ? $_POST['live_title'] : '';
+            $detail = resolve_live_from_page_input($pageInput, $titleOverride);
+            $liveForm['pageUrl'] = sanitize_string($pageInput, 500);
+            $liveForm['enabled'] = !empty($_POST['live_enabled']);
+            if (is_array($detail)) {
+                $ok = true;
+                $liveForm['pageUrl'] = $detail['pageUrl'];
+                $liveForm['title'] = $detail['title'];
+                $liveForm['contId'] = $detail['contId'];
+                $liveForm['statusText'] = $detail['statusText'];
+                $message = '已解析直播信息，可修改标题后点击「更新直播配置」。当前状态：' . $detail['statusText'];
+            } else {
+                $error = is_string($detail) ? $detail : '解析失败';
+                if ($titleOverride !== '') {
+                    $liveForm['title'] = sanitize_string($titleOverride, 120);
+                }
+            }
+        } elseif ($action === 'live') {
             $ok = save_live_from_post($_POST);
-            $message = $ok ? '直播配置已保存。' : '直播配置保存失败。';
+            if ($ok) {
+                $meta = get_live_save_meta();
+                $status = ($meta && !empty($meta['statusText'])) ? $meta['statusText'] : '';
+                $message = '直播配置已更新。' . ($status !== '' ? ' 当前状态：' . $status : '');
+            } else {
+                $message = '直播配置保存失败。';
+            }
+            $liveForm['pageUrl'] = isset($_POST['live_page_url']) ? sanitize_string($_POST['live_page_url'], 500) : $liveForm['pageUrl'];
+            $liveForm['title'] = isset($_POST['live_title']) ? sanitize_string($_POST['live_title'], 120) : $liveForm['title'];
+            $liveForm['enabled'] = !empty($_POST['live_enabled']);
         } elseif ($action === 'nav') {
             $ok = save_nav_from_post($_POST, $_FILES);
             $message = $ok ? '导航按钮已保存。' : '导航按钮保存失败，请检查图标与名称。';
@@ -48,6 +84,16 @@ if (is_post()) {
 
         $dbError = get_db_last_error();
         $config = read_site_config();
+        if ($action === 'live' && $ok) {
+            $liveForm['pageUrl'] = live_detail_page_url($config['live']['contId']);
+            $liveForm['title'] = $config['live']['title'];
+            $liveForm['enabled'] = !empty($config['live']['enabled']);
+            $liveForm['contId'] = $config['live']['contId'];
+            $meta = get_live_save_meta();
+            if ($meta && !empty($meta['statusText'])) {
+                $liveForm['statusText'] = $meta['statusText'];
+            }
+        }
     }
 }
 ?>
@@ -75,35 +121,32 @@ if (is_post()) {
 
     <section class="panel">
       <h2>直播配置</h2>
-      <form method="post" action="dashboard.php">
+      <p class="hint">粘贴直播详情页链接即可，例如 <code>https://wap.cyol.com/liveDetail/1464882</code>。系统会自动识别稿件 ID，并拉取标题与直播状态。</p>
+      <form method="post" action="dashboard.php" id="liveForm">
         <input type="hidden" name="csrf_token" value="<?php echo e(csrf_token()); ?>" />
-        <input type="hidden" name="action" value="live" />
         <label class="check-row">
-          <input type="checkbox" name="live_enabled" value="1" <?php echo !empty($config['live']['enabled']) ? 'checked' : ''; ?> />
+          <input type="checkbox" name="live_enabled" value="1" <?php echo !empty($liveForm['enabled']) ? 'checked' : ''; ?> />
           显示直播区块
         </label>
-        <div class="grid-2">
-          <label>直播稿件 ID (contId)
-            <input type="text" name="live_cont_id" value="<?php echo e($config['live']['contId']); ?>" maxlength="32" required />
-          </label>
-          <label>跳转类型 (forwardType)
-            <select name="live_forward_type" required>
-              <?php foreach ($forwardTypes as $value => $label): ?>
-                <option value="<?php echo e($value); ?>" <?php echo $config['live']['forwardType'] === $value ? 'selected' : ''; ?>><?php echo e($value . ' · ' . $label); ?></option>
-              <?php endforeach; ?>
-            </select>
-          </label>
+        <label>直播链接
+          <input type="text" name="live_page_url" value="<?php echo e($liveForm['pageUrl']); ?>" maxlength="500" required placeholder="https://wap.cyol.com/liveDetail/1464882" />
+        </label>
+        <label>直播标题（可修改）
+          <input type="text" name="live_title" value="<?php echo e($liveForm['title']); ?>" maxlength="120" placeholder="解析后自动填入，也可手动修改" />
+        </label>
+        <?php if ($liveForm['statusText'] !== '' || $liveForm['contId'] !== ''): ?>
+          <p class="live-status">
+            <?php if ($liveForm['contId'] !== ''): ?>稿件 ID：<code><?php echo e($liveForm['contId']); ?></code><?php endif; ?>
+            <?php if ($liveForm['statusText'] !== ''): ?>
+              <?php if ($liveForm['contId'] !== ''): ?> · <?php endif; ?>
+              状态：<strong><?php echo e($liveForm['statusText']); ?></strong>
+            <?php endif; ?>
+          </p>
+        <?php endif; ?>
+        <div class="btn-row">
+          <button type="submit" class="btn-secondary" name="action" value="live_parse">解析直播信息</button>
+          <button type="submit" name="action" value="live">更新直播配置</button>
         </div>
-        <label>直播流地址 (m3u8)
-          <input type="url" name="live_stream_url" value="<?php echo e($config['live']['streamUrl']); ?>" maxlength="500" required />
-        </label>
-        <label>直播标题
-          <input type="text" name="live_title" value="<?php echo e($config['live']['title']); ?>" maxlength="120" required />
-        </label>
-        <label>封面图 URL
-          <input type="url" name="live_poster" value="<?php echo e($config['live']['poster']); ?>" maxlength="500" />
-        </label>
-        <button type="submit">保存直播配置</button>
       </form>
     </section>
 

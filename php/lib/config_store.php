@@ -240,42 +240,59 @@ function public_site_config()
 function save_live_from_post($post)
 {
     try {
-        $config = normalize_site_config(array(
-            'live' => array(
-                'enabled' => !empty($post['live_enabled']),
-                'contId' => isset($post['live_cont_id']) ? $post['live_cont_id'] : '',
-                'forwardType' => isset($post['live_forward_type']) ? $post['live_forward_type'] : '8',
-                'streamUrl' => isset($post['live_stream_url']) ? $post['live_stream_url'] : '',
-                'title' => isset($post['live_title']) ? $post['live_title'] : '',
-                'poster' => isset($post['live_poster']) ? $post['live_poster'] : '',
-            ),
-        ));
+        $pageInput = isset($post['live_page_url']) ? $post['live_page_url'] : '';
+        $titleOverride = isset($post['live_title']) ? $post['live_title'] : '';
+        $detail = resolve_live_from_page_input($pageInput, $titleOverride);
 
-        $live = $config['live'];
-        if ($live['contId'] === '' || $live['forwardType'] === '' || $live['streamUrl'] === '' || $live['title'] === '') {
-            set_db_last_error('直播稿件 ID、跳转类型、流地址和标题不能为空，且须为合法值。');
+        if (!is_array($detail)) {
+            set_db_last_error(is_string($detail) ? $detail : '直播信息解析失败');
             return false;
         }
+
+        // 流地址可能暂时为空（未开播）；前端会按 contId 再拉一次。
+        // 若接口也没有流，保留库里旧流作为兜底。
+        $existing = read_site_config();
+        $streamUrl = $detail['streamUrl'];
+        if ($streamUrl === '' && !empty($existing['live']['streamUrl'])) {
+            $streamUrl = $existing['live']['streamUrl'];
+        }
+
+        $poster = $detail['poster'];
+        if ($poster === '' && !empty($existing['live']['poster'])) {
+            $poster = $existing['live']['poster'];
+        }
+
+        $enabled = !empty($post['live_enabled']);
 
         $db = db_conn();
         $stmt = $db->prepare(
             'UPDATE calmdaily_live SET enabled = ?, cont_id = ?, forward_type = ?, stream_url = ?, title = ?, poster = ? WHERE id = 1'
         );
         $stmt->execute(array(
-            $live['enabled'] ? 1 : 0,
-            $live['contId'],
-            $live['forwardType'],
-            $live['streamUrl'],
-            $live['title'],
-            $live['poster'],
+            $enabled ? 1 : 0,
+            $detail['contId'],
+            '8',
+            $streamUrl,
+            $detail['title'],
+            $poster,
         ));
 
         set_db_last_error('');
+        $GLOBALS['calmdaily_live_save_meta'] = array(
+            'statusText' => $detail['statusText'],
+            'contId' => $detail['contId'],
+            'isOnAir' => !empty($detail['isOnAir']),
+        );
         return true;
     } catch (Exception $e) {
         set_db_last_error($e->getMessage());
         return false;
     }
+}
+
+function get_live_save_meta()
+{
+    return isset($GLOBALS['calmdaily_live_save_meta']) ? $GLOBALS['calmdaily_live_save_meta'] : null;
 }
 
 function save_waterfall_from_post($post)
