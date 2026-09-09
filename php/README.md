@@ -15,6 +15,7 @@ php/
 html/
   CalmDaily.html  # H5 页面（启动时拉取 api/site.php）
   assets/         # 静态资源；导航图标上传到 assets/nav-uploads/
+跳转测试.html     # 原生 App 跳转测试页
 sql/
   init_schema.sql # calmdaily_* 表（写入 ai_daily）
 ```

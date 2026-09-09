@@ -2,8 +2,8 @@
 #
 # 前提：仓库部署在例如 /opt/legacy-stack/www/circle/
 #   circle/
-#     index.html          # 跳转到 html/CalmDaily.html
-#     html/               # 前端
+#     跳转测试.html       # 原生跳转测试页
+#     html/CalmDaily.html # 舒压日报 H5
 #     php/                # 后台与 API
 #
 # 关键：把下面 location 并入监听 8080 的 server {}，
