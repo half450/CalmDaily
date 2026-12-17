@@ -2,28 +2,43 @@
 #
 # 前提：仓库部署在例如 /opt/legacy-stack/www/circle/
 #   circle/
-#     跳转测试.html       # 原生跳转测试页
-#     html/CalmDaily.html # 舒压日报 H5
-#     php/                # 后台与 API
+#     跳转测试.html
+#     html/CalmDaily.html
+#     php/                # Slim 4 应用（document root = php/public）
 #
-# 关键：把下面 location 并入监听 8080 的 server {}，
-# 并按实际 root / PHP socket 路径修改。
+# 用法：把下面 location 并入监听端口的 server {}，
+# 并按实际路径 / PHP 8.4 FPM socket 修改。
 
-# 前端静态（整仓在 circle 下时，默认 root 已能访问）
-# 关键：必须让 /circle/php/*.php 走 PHP，不能 try_files 回退到 SPA。
-
+# Slim 入口：/circle/php/* → php/public/
 location ^~ /circle/php/ {
-    root /opt/legacy-stack/www;
-    location ~ \.php$ {
+    alias /opt/legacy-stack/www/circle/php/public/;
+    try_files $uri $uri/ @calmdaily_php;
+
+    location ~ \.php(?:$|/) {
         include fastcgi_params;
-        fastcgi_param SCRIPT_FILENAME $document_root$fastcgi_script_name;
-        # 按机器实际修改，例如 php56 容器 socket：
-        fastcgi_pass 127.0.0.1:9000;
-        # fastcgi_pass unix:/run/php/php5.6-fpm.sock;
+        fastcgi_split_path_info ^(.+?\.php)(/.*)$;
+        fastcgi_param SCRIPT_FILENAME $request_filename;
+        fastcgi_param SCRIPT_NAME /circle/php/index.php;
+        fastcgi_param PATH_INFO $fastcgi_path_info;
+        # PHP 8.4-FPM（按机器二选一）
+        fastcgi_pass unix:/run/php/php8.4-fpm.sock;
+        # fastcgi_pass 127.0.0.1:9000;
     }
 }
 
-# 禁止直接访问库文件与工具
-location ^~ /circle/php/lib/ { deny all; }
-location ^~ /circle/php/data/ { deny all; }
-location ^~ /circle/php/tools/ { deny all; }
+location @calmdaily_php {
+    include fastcgi_params;
+    fastcgi_param SCRIPT_FILENAME /opt/legacy-stack/www/circle/php/public/index.php;
+    fastcgi_param SCRIPT_NAME /circle/php/index.php;
+    fastcgi_param REQUEST_URI $request_uri;
+    fastcgi_pass unix:/run/php/php8.4-fpm.sock;
+    # fastcgi_pass 127.0.0.1:9000;
+}
+
+# 禁止直访应用内部目录与密钥
+location ^~ /circle/php/src/ { deny all; }
+location ^~ /circle/php/config/ { deny all; }
+location ^~ /circle/php/templates/ { deny all; }
+location ^~ /circle/php/vendor/ { deny all; }
+location ^~ /circle/php/bin/ { deny all; }
+location = /circle/php/.env { deny all; }
