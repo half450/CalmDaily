@@ -24,8 +24,7 @@ $settings = require $phpRoot . '/config/settings.php';
 $sqlDir = $settings['app']['repo_root'] . '/sql';
 
 $files = [
-    $sqlDir . '/create_tables.sql',
-    $sqlDir . '/insert_users.sql',
+    $sqlDir . '/init.sql',
 ];
 
 foreach ($files as $sqlFile) {

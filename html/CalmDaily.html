@@ -283,15 +283,22 @@
     .live-enter:active { opacity: 0.7; }
 
     /* ── 瀑布流 ── */
+    /* 两列各自往下排，新卡片补到较矮的一列，已展示的卡片位置不变 */
     .waterfall {
       position: relative;
       z-index: 1;
-      column-count: 2;
-      column-gap: 10px;
+      display: flex;
+      align-items: flex-start;
     }
 
+    .wf-col {
+      flex: 1 1 0;
+      min-width: 0;
+    }
+
+    .wf-col + .wf-col { margin-left: 10px; }
+
     .wf-card {
-      break-inside: avoid;
       margin-bottom: 10px;
       background: #fff;
       border-radius: 10px;
@@ -300,24 +307,51 @@
       cursor: pointer;
     }
 
+    /* 封面：先按比例占位（padding 兜底旧 WebView），图片加载完再淡入 */
     .wf-card-media {
       position: relative;
+      height: 0;
+      padding-bottom: 56.25%;
+      overflow: hidden;
       background: #e8e7e5;
     }
 
+    .wf-card-media.is-loading::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: 0;
+      width: 60%;
+      background: linear-gradient(90deg, rgba(255, 255, 255, 0), rgba(255, 255, 255, 0.45), rgba(255, 255, 255, 0));
+      animation: wf-shimmer 1.4s ease-in-out infinite;
+    }
+
+    @keyframes wf-shimmer {
+      from { transform: translateX(-100%); }
+      to { transform: translateX(260%); }
+    }
+
+    .wf-media-fill {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      object-fit: cover;
+      opacity: 0;
+      transition: opacity 0.3s ease;
+    }
+
+    .wf-card-media.is-loaded .wf-media-fill { opacity: 1; }
+
+    /* 没有封面的稿件 */
     .wf-card-cover {
       width: 100%;
       display: block;
-      background: #e8e7e5;
-    }
-
-    img.wf-card-cover,
-    video.wf-card-cover {
-      height: auto;
-    }
-
-    div.wf-card-cover {
       aspect-ratio: 4 / 3;
+      background: #e8e7e5;
     }
 
     .wf-play {
@@ -463,7 +497,10 @@
       </section>
 
       <!-- 瀑布流 -->
-      <div class="waterfall" id="waterfall"></div>
+      <div class="waterfall" id="waterfall">
+        <div class="wf-col"></div>
+        <div class="wf-col"></div>
+      </div>
       <div class="load-sentinel" id="loadSentinel"></div>
       <p class="load-status" id="loadStatus">加载中…</p>
     </div>
@@ -476,15 +513,15 @@
     var SHOW_ARTICLE_TIME = false;
 
     var NAV_BUTTONS = [
-      { img: "assets/gaishanshimian.png",  alt: "改善睡眠", jump: { forwardType: "54", contId: "5" } },
-      { img: "assets/yundongjianshen.png", alt: "运动健身", jump: { forwardType: "9", contId: "168540" } },
-      { img: "assets/zhuanjiakecheng.png", alt: "专家课程", jump: { forwardType: "6", link: "https://news.youth.cn/zt/wrxlzzcz/" } },
-      { img: "assets/shuyazixun.png",     alt: "舒压咨询", jump: null },
-      { img: "assets/yishengkepu.png",    alt: "医生科普", jump: null },
-      { img: "assets/xueyezhichang.png",  alt: "学业职场", jump: null },
-      { img: "assets/jiatingshejiao.png", alt: "家庭社交", jump: null },
-      { img: "assets/xinlijiankang.png",  alt: "心理健康", jump: null },
-      { img: "assets/kexuejianzhong.png", alt: "科学减重", jump: null }
+      { img: "assets/button1_video.png", alt: "舒压视频", jump: { forwardType: "9", contId: "1448267" } },
+      { img: "assets/button2_art.png", alt: "舒压艺术", jump: { forwardType: "9", contId: "1448267" } },
+      { img: "assets/button3_community.png", alt: "舒压社群", jump: { forwardType: "54", contId: "5" } },
+      { img: "assets/button4_live.png", alt: "舒压直播", jump: { forwardType: "9", contId: "1448267" } },
+      { img: "assets/button5_music.png", alt: "舒压音乐", jump: { forwardType: "9", contId: "1448267" } },
+      { img: "assets/button6_poem.png", alt: "舒压诗歌", jump: { forwardType: "9", contId: "1448267" } },
+      { img: "assets/button7_news.png", alt: "中青健闻", jump: { forwardType: "9", contId: "1448267" } },
+      { img: "assets/button8_mental.png", alt: "心理健康", jump: { forwardType: "6", link: "https://news.youth.cn/zt/wrxlzzcz/" } },
+      { img: "assets/button9_course.png", alt: "专家课程", jump: { forwardType: "9", contId: "1448267" } }
     ];
 
     /**
@@ -504,16 +541,18 @@
     var HLS_JS_SRC = "https://cdn.bootcdn.net/ajax/libs/hls.js/1.5.17/hls.min.js";
 
     /**
-     * 专题瀑布流：拉取多个专题的稿件合并展示
-     * 优先走免鉴权开放接口，失败则回退到上游 specialNews/details
+     * 专题瀑布流：把专题下所有子栏目的稿件按发布时间混排，可一直下拉加载
+     *   detailsApi  拿专题的子栏目列表（nodeId）
+     *   nodePageApi 按子栏目分页拉稿件（pageNum / pageSize）
      */
     var SPECIAL_CONFIG = {
-      contIds: ["168540", "265762", "265746"],
-      api: "https://api-pre.cyol.com/app5/open/api/content/special-news-details",
-      fallbackApi: "https://api-pre.cyol.com/specialNews/details"
+      contIds: ["1448267"],
+      detailsApi: "https://api.cyol.com/specialNews/details",
+      nodePageApi: "https://api.cyol.com/specialNews/specialNodePage",
+      nodePageSize: 10
     };
 
-    var PAGE_SIZE = 10;
+    var PAGE_SIZE = 12;
     var GUEST_TOKEN = "Ecmmu18epJdP89fIlvX";
 
     function loadAppConfig() {
@@ -755,17 +794,14 @@
 
     /* ── 专栏瀑布流 ── */
 
-    var wfState = { page: 1, loading: false, hasMore: true };
-    var wfCache = null;
-
+    var wfState = { loading: false, hasMore: true, retryAt: 0 };
     function unwrapSpecialResponse(json) {
       if (typeof json === "string") {
         try { json = JSON.parse(json); } catch (e) { return null; }
       }
       if (!json || typeof json !== "object") return null;
-      if (json.data) return json.data;
-      if (json.specialChildList) return json;
-      return null;
+      if (json.code !== undefined && Number(json.code) !== 200) return null;
+      return json.data || null;
     }
 
     function normalizeArticle(item) {
@@ -795,79 +831,207 @@
         videoUrl: videoUrl,
         isVideo: isVideo,
         publishTime: item.pubTime || "",
+        ts: Number(item.trackPublishTime) || 0,
         jump: { forwardType: ft, contId: String(item.contId || "") }
       };
     }
 
-    function flattenSpecialArticles(data) {
-      var list = [];
-      var children = (data && data.specialChildList) || [];
-      children.forEach(function (child) {
-        var items = (child.pageInfo && child.pageInfo.list) || [];
-        items.forEach(function (item) {
-          list.push(normalizeArticle(item));
-        });
-      });
-      return list;
-    }
+    /* 子栏目列表：每个子栏目自己翻页，缓冲区 buf 里是已取回、尚未展示的稿件 */
+    var wfColumns = null;
+    var wfSeen = {};
 
-    function fetchSpecialNews(contId) {
-      var body = { contId: Number(contId) };
-      return cyolPost(SPECIAL_CONFIG.api, body)
+    function fetchSpecialColumns(contId) {
+      return cyolPost(SPECIAL_CONFIG.detailsApi, { contId: Number(contId) })
         .then(function (json) {
           var data = unwrapSpecialResponse(json);
-          if (data && (data.specialChildList || json.code === 200)) return data;
-          return cyolPost(SPECIAL_CONFIG.fallbackApi, body).then(unwrapSpecialResponse);
-        })
-        .catch(function () {
-          return cyolPost(SPECIAL_CONFIG.fallbackApi, body).then(unwrapSpecialResponse);
+          if (!data) throw new Error("special details failed");
+          var children = data.specialChildList || [];
+          return children
+            .filter(function (child) { return child.nodeInfo && child.nodeInfo.nodeId; })
+            .map(function (child) {
+              return {
+                contId: String(contId),
+                nodeId: String(child.nodeInfo.nodeId),
+                nodeType: Number(child.specialNodeType) || 1,
+                buf: [],
+                nextPage: 1,
+                hasNext: true,
+                loading: null
+              };
+            });
         });
     }
 
-    function mergeSpecialArticles(dataList) {
-      var seen = {};
-      var list = [];
-      dataList.forEach(function (data) {
-        flattenSpecialArticles(data).forEach(function (item) {
-          var key = String(item.id || "");
-          if (!key || seen[key]) return;
-          seen[key] = true;
-          list.push(item);
-        });
+    function initWaterfallColumns() {
+      if (wfColumns) return Promise.resolve(wfColumns);
+      return Promise.all(SPECIAL_CONFIG.contIds.map(fetchSpecialColumns)).then(function (groups) {
+        wfColumns = [].concat.apply([], groups);
+        return wfColumns;
       });
-      return list;
+    }
+
+    function fetchColumnPage(col) {
+      if (col.loading) return col.loading;
+      col.loading = cyolPost(SPECIAL_CONFIG.nodePageApi, {
+        contId: Number(col.contId),
+        nodeId: Number(col.nodeId),
+        specialNodeType: col.nodeType,
+        pageNum: col.nextPage,
+        pageSize: SPECIAL_CONFIG.nodePageSize
+      })
+        .then(function (json) {
+          var data = unwrapSpecialResponse(json);
+          if (!data) throw new Error("empty");
+          (data.list || []).forEach(function (item) {
+            col.buf.push(normalizeArticle(item));
+          });
+          col.hasNext = !!data.hasNext && !!(data.list && data.list.length);
+          col.nextPage = Number(data.nextPageNum) || col.nextPage + 1;
+        })
+        .catch(function () {
+          col.hasNext = false;
+          col.failed = true;
+        })
+        .then(function () { col.loading = null; });
+      return col.loading;
+    }
+
+    function wfHasMore() {
+      return !!wfColumns && wfColumns.some(function (c) { return c.buf.length || c.hasNext; });
     }
 
     /**
-     * 抓取专题稿件，做成瀑布流分页
+     * 取下一批：每个子栏目取最新的一条比较发布时间，最新的先上（多路归并）
      * @returns {Promise<{ list: Array, hasMore: boolean }>}
      */
-    function fetchArticles(page, pageSize) {
-      var slicePage = function (all) {
-        var start = (page - 1) * pageSize;
-        var list = all.slice(start, start + pageSize);
-        return { list: list, hasMore: start + list.length < all.length };
-      };
+    function fetchArticles() {
+      var out = [];
 
-      if (wfCache) {
-        return Promise.resolve(slicePage(wfCache));
+      function step() {
+        if (out.length >= PAGE_SIZE) return Promise.resolve();
+
+        var need = wfColumns.filter(function (c) { return !c.buf.length && c.hasNext; });
+        return Promise.all(need.map(fetchColumnPage)).then(function () {
+          var best = null;
+          wfColumns.forEach(function (c) {
+            if (c.buf.length && (!best || c.buf[0].ts > best.buf[0].ts)) best = c;
+          });
+          if (!best) return;
+
+          var item = best.buf.shift();
+          var key = String(item.id || "");
+          if (key && !wfSeen[key]) {
+            wfSeen[key] = true;
+            out.push(item);
+          }
+          return step();
+        });
       }
 
-      return Promise.all(
-        SPECIAL_CONFIG.contIds.map(function (id) {
-          return fetchSpecialNews(id).catch(function () { return null; });
-        })
-      ).then(function (dataList) {
-        wfCache = mergeSpecialArticles(dataList);
-        return slicePage(wfCache);
+      return initWaterfallColumns().then(function () {
+        return step();
+      }).then(function () {
+        if (!out.length && wfColumns.some(function (c) { return c.failed; })) {
+          throw new Error("load failed");
+        }
+        return { list: out, hasMore: wfHasMore() };
       });
     }
 
-    function escapeAttr(str) {
-      return String(str || "")
-        .replace(/&/g, "&amp;")
-        .replace(/"/g, "&quot;")
-        .replace(/</g, "&lt;");
+    /* ── 封面比例：先占位，图片没回来前也有等大小的空位 ── */
+
+    var DEFAULT_COVER_RATIO = 16 / 9;
+    var ratioCache = {};
+
+    function coverInfoUrl(url) {
+      return String(url || "").split("?")[0] + "?imageInfo";
+    }
+
+    // 用对象存储的 imageInfo 取封面真实宽高比；失败返回 null
+    function fetchCoverRatio(url) {
+      if (!url || !window.fetch) return Promise.resolve(null);
+      if (!ratioCache[url]) {
+        ratioCache[url] = fetch(coverInfoUrl(url), { referrerPolicy: "no-referrer" })
+          .then(function (res) { return res.ok ? res.json() : null; })
+          .then(function (info) {
+            var w = info && Number(info.width);
+            var h = info && Number(info.height);
+            return w > 0 && h > 0 ? w / h : null;
+          })
+          .catch(function () { return null; });
+      }
+      return ratioCache[url];
+    }
+
+    function applyCoverRatio(box, ratio) {
+      if (!ratio) return;
+      box.style.paddingBottom = (100 / ratio).toFixed(3) + "%";
+    }
+
+    // 一批稿件先等一小会儿拿到真实比例，一般渲染时就已经是准确大小；超时则先用默认比例，回来再校正
+    function prefetchRatios(list) {
+      var wait = new Promise(function (resolve) { setTimeout(resolve, 1200); });
+      var all = Promise.all(list.map(function (item) { return fetchCoverRatio(item.cover); }));
+      return Promise.race([all, wait]);
+    }
+
+    function buildCardMedia(item) {
+      if (!item.cover && !item.videoUrl) {
+        var empty = document.createElement("div");
+        empty.className = "wf-card-cover";
+        return empty;
+      }
+
+      var box = document.createElement("div");
+      box.className = "wf-card-media is-loading";
+
+      applyCoverRatio(box, DEFAULT_COVER_RATIO);
+      fetchCoverRatio(item.cover).then(function (r) { applyCoverRatio(box, r); });
+
+      function markLoaded() {
+        box.classList.remove("is-loading");
+        box.classList.add("is-loaded");
+      }
+
+      var fill;
+      if (item.videoUrl) {
+        fill = document.createElement("video");
+        fill.muted = true;
+        fill.setAttribute("muted", "");
+        fill.setAttribute("playsinline", "");
+        fill.setAttribute("preload", "metadata");
+        fill.setAttribute("referrerpolicy", "no-referrer");
+        if (item.cover) fill.poster = item.cover;
+        fill.src = item.videoUrl;
+        // 海报图靠预加载判断是否到位，到位后再淡入
+        if (item.cover) {
+          var pre = new Image();
+          pre.onload = markLoaded;
+          pre.onerror = markLoaded;
+          pre.src = item.cover;
+          if (pre.complete) markLoaded();
+        } else {
+          markLoaded();
+        }
+      } else {
+        fill = document.createElement("img");
+        fill.alt = "";
+        fill.setAttribute("referrerpolicy", "no-referrer");
+        fill.onload = markLoaded;
+        fill.onerror = function () { box.classList.remove("is-loading"); };
+        fill.src = item.cover;
+        if (fill.complete && fill.naturalWidth) markLoaded();
+      }
+      fill.className = "wf-media-fill";
+      box.appendChild(fill);
+
+      if (item.videoUrl || item.isVideo) {
+        var play = document.createElement("span");
+        play.className = "wf-play";
+        play.setAttribute("aria-hidden", "true");
+        box.appendChild(play);
+      }
+      return box;
     }
 
     function createCard(item) {
@@ -875,31 +1039,16 @@
       card.className = "wf-card";
       card.dataset.id = item.id;
 
-      var mediaHtml;
-      if (item.videoUrl) {
-        mediaHtml =
-          '<div class="wf-card-media">' +
-            '<video class="wf-card-cover" src="' + escapeAttr(item.videoUrl) + '" poster="' + escapeAttr(item.cover) + '" muted playsinline preload="metadata" referrerpolicy="no-referrer"></video>' +
-            '<span class="wf-play" aria-hidden="true"></span>' +
-          "</div>";
-      } else if (item.cover) {
-        mediaHtml =
-          '<div class="wf-card-media">' +
-            '<img class="wf-card-cover" src="' + escapeAttr(item.cover) + '" alt="" loading="lazy" referrerpolicy="no-referrer" />' +
-            (item.isVideo ? '<span class="wf-play" aria-hidden="true"></span>' : "") +
-          "</div>";
-      } else {
-        mediaHtml = '<div class="wf-card-cover"></div>';
-      }
+      var media = buildCardMedia(item);
 
       card.innerHTML =
-        mediaHtml +
         '<div class="wf-card-body">' +
           '<p class="wf-card-title">' + escapeHtml(item.title) + "</p>" +
           (SHOW_ARTICLE_TIME && item.publishTime
             ? '<p class="wf-card-time">' + escapeHtml(formatPublishTime(item.publishTime)) + "</p>"
             : "") +
         "</div>";
+      card.insertBefore(media, card.firstChild);
 
       card.addEventListener("click", function () {
         if (item.jump) jump(item.jump);
@@ -921,7 +1070,7 @@
     }
 
     function loadMoreArticles() {
-      if (wfState.loading || !wfState.hasMore) return;
+      if (wfState.loading || !wfState.hasMore || Date.now() < wfState.retryAt) return;
       wfState.loading = true;
       var statusEl = document.getElementById("loadStatus");
       statusEl.classList.remove("is-end");
@@ -929,13 +1078,15 @@
       statusEl.textContent = "加载中…";
       statusEl.classList.remove("hidden");
 
-      fetchArticles(wfState.page, PAGE_SIZE).then(function (data) {
-        var container = document.getElementById("waterfall");
+      fetchArticles().then(function (data) {
+        return prefetchRatios(data.list).then(function () { return data; });
+      }).then(function (data) {
+        var cols = document.getElementById("waterfall").children;
         data.list.forEach(function (item) {
-          container.appendChild(createCard(item));
+          var target = cols[0].offsetHeight <= cols[1].offsetHeight ? cols[0] : cols[1];
+          target.appendChild(createCard(item));
         });
         wfState.hasMore = data.hasMore;
-        wfState.page += 1;
         wfState.loading = false;
 
         if (wfState.hasMore) {
@@ -948,8 +1099,11 @@
           statusEl.innerHTML = '<span class="end-dot" aria-hidden="true"></span>';
           statusEl.classList.remove("hidden");
         }
+        // 内容不够一屏时继续补，避免哨兵一直在视口内却不再触发
+        setTimeout(checkSentinel, 300);
       }).catch(function () {
         wfState.loading = false;
+        wfState.retryAt = Date.now() + 3000;
         statusEl.classList.remove("is-end");
         statusEl.innerHTML = "";
         statusEl.textContent = "加载失败，请稍后重试";
@@ -957,22 +1111,25 @@
       });
     }
 
+    function checkSentinel() {
+      var sentinel = document.getElementById("loadSentinel");
+      if (!sentinel) return;
+      if (sentinel.getBoundingClientRect().top < window.innerHeight + 300) {
+        loadMoreArticles();
+      }
+    }
+
     function initWaterfall() {
       loadMoreArticles();
 
-      var sentinel = document.getElementById("loadSentinel");
       if ("IntersectionObserver" in window) {
         var observer = new IntersectionObserver(function (entries) {
           if (entries[0].isIntersecting) loadMoreArticles();
-        }, { rootMargin: "200px" });
-        observer.observe(sentinel);
-      } else {
-        window.addEventListener("scroll", function () {
-          if (window.innerHeight + window.scrollY >= document.body.offsetHeight - 300) {
-            loadMoreArticles();
-          }
-        });
+        }, { rootMargin: "300px" });
+        observer.observe(document.getElementById("loadSentinel"));
       }
+      // 兜底：部分 WebView 的 IntersectionObserver 不可靠，同时监听滚动
+      window.addEventListener("scroll", checkSentinel, { passive: true });
     }
 
     /* ── 启动 ── */

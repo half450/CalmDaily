@@ -17,8 +17,7 @@ html/
   assets/           # 静态资源；导航图标上传到 assets/nav-uploads/
 跳转测试.html
 sql/
-  create_tables.sql
-  insert_users.sql
+  init.sql          # 建表 + 初始数据（一键初始化）
 ```
 
 ## 路由
@@ -51,8 +50,7 @@ sql/
    ```
    或：
    ```bash
-   mysql -u... ai_daily < ../sql/create_tables.sql
-   mysql -u... ai_daily < ../sql/insert_users.sql
+   mysql -u... -p ai_daily < ../sql/init.sql
    ```
 5. 默认账号：`admin` / `changeme`，以及 `zhangliyou` / `changeme` — **登录后立即改密**。
 6. Nginx 参考 [deploy/nginx-circle.conf.example](../deploy/nginx-circle.conf.example)（**PHP 8.4-FPM**，`/circle/php/` → `php/public/`）。
