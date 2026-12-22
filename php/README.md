@@ -11,7 +11,8 @@ php/
   src/              # Controller / Service / Middleware / Database
   templates/admin/  # 后台 PHP 视图
   bin/              # CLI：建表、生成密码哈希
-  .env.example      # 复制为 .env
+  db.php            # 测试机/本地数据库连接（生产用 ../../weixin/db.php）
+  .env.example      # 复制为 .env（不含数据库账号）
 html/
   CalmDaily.html    # H5（启动时拉取 /php/api/site）
   assets/           # 静态资源；导航图标上传到 assets/nav-uploads/
@@ -34,7 +35,7 @@ sql/
 
 ## 部署步骤（202 测试机）
 
-1. 将本仓库放到站点目录（例如 `circle/`），保证 `html/` 与 `php/` 同级。
+1. 将本仓库放到站点目录（目录名 `CalmDaily/`，与 AITop10 的 `api/` 同级），保证 `html/` 与 `php/` 同级。
 2. 安装依赖：
    ```bash
    cd php && composer install --no-dev -o
@@ -42,8 +43,10 @@ sql/
 3. 配置环境：
    ```bash
    cp .env.example .env
-   # 按需改 DB_*；生产若存在 weixin/db.php 则优先用其 $mysqli
    ```
+   数据库连接与 AITop10 相同，由运维维护的 `db.php` 提供全局 `$mysqli`，项目内不保存线上账号：
+   - **生产**：`CalmDaily/../../weixin/db.php`（`CalmDaily/` 与 AITop10 的 `api/` 平级，两者用同一份 `weixin/db.php`；存在即优先使用）
+   - **测试机 / 本地**：`php/db.php`（按机器修改账号密码）
 4. 初始化表与数据：
    ```bash
    php bin/install_schema.php
@@ -53,13 +56,13 @@ sql/
    mysql -u... -p ai_daily < ../sql/init.sql
    ```
 5. 默认账号：`admin` / `changeme`，以及 `zhangliyou` / `changeme` — **登录后立即改密**。
-6. Nginx 参考 [deploy/nginx-circle.conf.example](../deploy/nginx-circle.conf.example)（**PHP 8.4-FPM**，`/circle/php/` → `php/public/`）。
+6. Nginx 参考 [deploy/nginx-calmdaily.conf.example](../deploy/nginx-calmdaily.conf.example)（**PHP 8.4-FPM**，`/CalmDaily/php/` → `php/public/`）。
 7. 地址：
-   - 后台：`/circle/php/admin/login`
-   - 前端：`/circle/html/CalmDaily.html`
-   - 配置接口：`/circle/php/api/site`
+   - 后台：`/CalmDaily/php/admin/login`
+   - 前端：`/CalmDaily/html/CalmDaily.html`
+   - 配置接口：`/CalmDaily/php/api/site`
 
-可选：在 `.env` 设置 `APP_BASE_PATH=/circle/php`（当自动检测基路径不准时）。
+可选：在 `.env` 设置 `APP_BASE_PATH=/CalmDaily/php`（当自动检测基路径不准时）。
 
 ## 可配置项
 

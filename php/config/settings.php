@@ -14,14 +14,12 @@ return [
         'repo_root' => $repoRoot,
         'upload_dir' => $repoRoot . '/html/assets/nav-uploads',
         'templates_dir' => $phpRoot . '/templates',
-        'weixin_db_file' => $phpRoot . '/../../weixin/db.php',
+        // 数据库账号只写在 db.php（与 AITop10 一致），生产优先 weixin/db.php。
+        // 线上 CalmDaily/ 与 AITop10 的 api/ 平级，同样用「项目目录/../../weixin/db.php」
+        'prod_db_file' => $repoRoot . '/../../weixin/db.php',
+        'local_db_file' => $phpRoot . '/db.php',
     ],
     'db' => [
-        'host' => $_ENV['DB_HOST'] ?? '127.0.0.1',
-        'port' => (int) ($_ENV['DB_PORT'] ?? 3306),
-        'name' => $_ENV['DB_NAME'] ?? 'ai_daily',
-        'user' => $_ENV['DB_USER'] ?? 'root',
-        'pass' => $_ENV['DB_PASS'] ?? '',
         'time_zone' => $_ENV['DB_TIME_ZONE'] ?? '+08:00',
     ],
     'session' => [

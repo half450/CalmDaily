@@ -7,6 +7,11 @@ namespace CalmDaily\Database;
 use mysqli;
 use RuntimeException;
 
+/**
+ * 与 AITop10 一致：连接由运维维护的 db.php 提供全局 $mysqli，本项目不保存数据库账号。
+ *   生产：CalmDaily/../../weixin/db.php（与 AITop10 的 api/../../weixin/db.php 是同一份）
+ *   测试机 / 本地：php/db.php
+ */
 final class ConnectionFactory
 {
     /**
@@ -14,29 +19,40 @@ final class ConnectionFactory
      */
     public static function create(array $settings): mysqli
     {
-        mysqli_report(MYSQLI_REPORT_ERROR | MYSQLI_REPORT_STRICT);
-
-        $weixinDbFile = (string) ($settings['app']['weixin_db_file'] ?? '');
-        if ($weixinDbFile !== '' && is_file($weixinDbFile)) {
-            require $weixinDbFile;
-            if (!isset($mysqli) || !($mysqli instanceof mysqli)) {
-                throw new RuntimeException('weixin/db.php did not create a mysqli instance');
-            }
-            if ($mysqli->connect_errno) {
-                throw new RuntimeException('db connect failed: ' . $mysqli->connect_error);
-            }
-            $mysqli->set_charset('utf8mb4');
-            return $mysqli;
+        if (!extension_loaded('mysqli')) {
+            throw new RuntimeException('mysqli extension not loaded; install php8.4-mysqli (or php-mysqli)');
         }
 
-        $db = $settings['db'] ?? [];
-        $mysqli = new mysqli(
-            (string) ($db['host'] ?? '127.0.0.1'),
-            (string) ($db['user'] ?? 'root'),
-            (string) ($db['pass'] ?? ''),
-            (string) ($db['name'] ?? 'ai_daily'),
-            (int) ($db['port'] ?? 3306),
-        );
+        $candidates = [
+            (string) ($settings['app']['prod_db_file'] ?? ''),
+            (string) ($settings['app']['local_db_file'] ?? ''),
+        ];
+        $dbFile = null;
+        foreach ($candidates as $file) {
+            if ($file !== '' && file_exists($file)) {
+                $dbFile = $file;
+                break;
+            }
+        }
+        if ($dbFile === null) {
+            throw new RuntimeException('db bootstrap file missing');
+        }
+        require_once $dbFile;
+
+        // require 在方法内时 db.php 里的 $mysqli 是局部变量；已被别处 require_once 过时则只在全局里
+        if (!isset($mysqli) || !($mysqli instanceof mysqli)) {
+            $mysqli = $GLOBALS['mysqli'] ?? null;
+        }
+        if (!($mysqli instanceof mysqli)) {
+            throw new RuntimeException('global $mysqli not set; check weixin/db.php or php/db.php');
+        }
+        $GLOBALS['mysqli'] = $mysqli;
+
+        if ($mysqli->connect_errno) {
+            throw new RuntimeException('db connect failed: ' . $mysqli->connect_error);
+        }
+
+        mysqli_report(MYSQLI_REPORT_ERROR | MYSQLI_REPORT_STRICT);
         $mysqli->set_charset('utf8mb4');
 
         return $mysqli;

@@ -66,7 +66,7 @@ final class AuthService
         try {
             $user = $this->configStore->findAdminUser($username);
         } catch (Throwable) {
-            return '数据库连接失败，请检查 .env / weixin/db.php 与数据表是否已初始化。';
+            return '数据库连接失败，请检查 weixin/db.php（生产）或 php/db.php（测试机）与数据表是否已初始化。';
         }
 
         if (
