@@ -507,6 +507,37 @@
   </div>
 
   <script src="./cyolStatistic.js"></script>
+  <script src="./QDTracker.umd.js"></script>
+  <script>
+    /* ── 腾讯企点埋点：初始化后 SDK 自动上报 $pageview ── */
+    (function () {
+      // 与 AITop10 共用的正式空间 appkey；如 CalmDaily 有独立空间，改这里即可
+      var QD_APPKEY = "1WEB06WFUUIB6I3A";
+      var QD_REPORT_URL = "https://report5.tmc.qidian.qq.com";
+
+      if (!window.QDTracker || !window.QDTracker.init) {
+        console.warn("[QDTracker] SDK 未加载，跳过初始化");
+        return;
+      }
+      try {
+        window.qdtracker = window.QDTracker.init({
+          appkey: QD_APPKEY,
+          options: {
+            singlePage: false,
+            encrypt_mode: "close",
+            enable_compression: false,
+            track_interval: 100,
+            batch_max_time: 3,
+            url: QD_REPORT_URL,
+            preventAutoTrack: false, // false：初始化时自动上报 $pageview
+            pagestay: false
+          }
+        });
+      } catch (e) {
+        console.warn("[QDTracker] 初始化失败：", e);
+      }
+    })();
+  </script>
   <script>
     /* ── 配置区：默认兜底，运行时从后台 API 覆盖 ── */
 
