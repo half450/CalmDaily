@@ -78,7 +78,7 @@ sql/
 
 - 后台：Session 登录、登录失败锁定、CSRF、`HttpOnly` + `SameSite=Lax` Cookie、登录后 `session_regenerate_id`
 - 写库：mysqli 预处理；`forwardType` / `contId` / URL 白名单与格式校验
-- 上传：仅 PNG/JPG/GIF，≤500KB，`getimagesize` 校验；上传目录禁止执行脚本
+- 上传：**当前已因安全原因暂时关闭**（`UploadService::ENABLED = false`，后台提示「图片上传功能已暂时关闭」）。重新开放时改为 `true`；开放后仅 PNG/JPG/GIF，≤500KB，`getimagesize` 校验；上传目录禁止执行脚本
 - `src/`、`config/`、`templates/`、`vendor/`、`bin/`、`.env` 禁止 Web 直访
 - 密码：`password_hash` / `password_verify`（`PASSWORD_DEFAULT`）
 

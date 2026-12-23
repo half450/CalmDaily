@@ -7,6 +7,7 @@ namespace CalmDaily\Controller\Admin;
 use CalmDaily\Service\AuthService;
 use CalmDaily\Service\ConfigStore;
 use CalmDaily\Service\LiveApiService;
+use CalmDaily\Service\UploadService;
 use CalmDaily\Support\AppPaths;
 use CalmDaily\Support\Csrf;
 use CalmDaily\Support\Sanitizer;
@@ -102,8 +103,15 @@ final class DashboardController
                         : $liveForm['title'];
                     $liveForm['enabled'] = !empty($body['live_enabled']);
                 } elseif ($action === 'nav') {
-                    $ok = $this->configStore->saveNavFromPost($body, $this->normalizeFiles($files));
-                    $message = $ok ? '导航按钮已保存。' : '导航按钮保存失败，请检查图标与名称。';
+                    if (!UploadService::ENABLED && $this->hasUploadedFile($files)) {
+                        $error = UploadService::DISABLED_MESSAGE . '本次未保存，请去掉所选图片后重试。';
+                    } else {
+                        $ok = $this->configStore->saveNavFromPost(
+                            $body,
+                            UploadService::ENABLED ? $this->normalizeFiles($files) : []
+                        );
+                        $message = $ok ? '导航按钮已保存。' : '导航按钮保存失败，请检查图标与名称。';
+                    }
                 } elseif ($action === 'waterfall') {
                     $ok = $this->configStore->saveWaterfallFromPost($body);
                     $message = $ok ? '瀑布流配置已保存。' : '瀑布流配置保存失败。';
@@ -161,6 +169,8 @@ final class DashboardController
             'username' => $username,
             'liveForm' => $liveForm,
             'csrfToken' => $this->csrf->token(),
+            'uploadsEnabled' => UploadService::ENABLED,
+            'uploadDisabledMessage' => UploadService::DISABLED_MESSAGE,
             'adminUrl' => $this->paths->url('/admin'),
             'logoutUrl' => $this->paths->url('/admin/logout'),
             'parseLiveUrl' => $this->paths->url('/admin/parse-live'),
@@ -168,6 +178,27 @@ final class DashboardController
             'assetsCss' => $this->paths->url('/assets/admin.css'),
             'e' => static fn (mixed $v): string => htmlspecialchars((string) $v, ENT_QUOTES, 'UTF-8'),
         ]);
+    }
+
+    /**
+     * 请求里是否带了实际选择的上传文件（递归检查 PSR-7 UploadedFile 树）。
+     *
+     * @param array<mixed> $files
+     */
+    private function hasUploadedFile(array $files): bool
+    {
+        foreach ($files as $file) {
+            if (is_array($file)) {
+                if ($this->hasUploadedFile($file)) {
+                    return true;
+                }
+            } elseif (is_object($file) && method_exists($file, 'getError')
+                && (int) $file->getError() !== UPLOAD_ERR_NO_FILE) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**

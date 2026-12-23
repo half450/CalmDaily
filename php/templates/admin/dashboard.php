@@ -76,6 +76,9 @@
         <p class="panel-head__eyebrow">NAV</p>
         <h2>导航按钮</h2>
         <p class="hint">可新增、删除、上下调整顺序。「是否显示」控制前端是否出现该按钮；类型与 ID / 外链可先留空，稍后再配。</p>
+        <?php if (!$uploadsEnabled): ?>
+          <p class="error"><?= $e($uploadDisabledMessage) ?>现有图标继续生效，暂时不能更换图标或新增按钮；名称、显示、跳转类型、排序、删除仍可正常修改。</p>
+        <?php endif; ?>
         <form method="post" action="<?= $e($adminUrl) ?>" enctype="multipart/form-data" id="navConfigForm">
           <input type="hidden" name="csrf_token" value="<?= $e($csrfToken) ?>" />
           <input type="hidden" name="action" value="nav" />
@@ -113,9 +116,13 @@
                     <label class="nav-field-grow">按钮名称
                       <input type="text" name="nav_alt[<?= $i ?>]" value="<?= $e($btn['alt']) ?>" maxlength="40" required data-nav-alt />
                     </label>
+                    <?php if ($uploadsEnabled): ?>
                     <label class="nav-field-file">更换图标
                       <input type="file" name="nav_img[<?= $i ?>]" accept="image/png,image/jpeg,image/gif" data-nav-file />
                     </label>
+                    <?php else: ?>
+                    <span class="nav-field-file muted">更换图标：<?= $e($uploadDisabledMessage) ?></span>
+                    <?php endif; ?>
                   </div>
                   <div class="nav-line nav-line--jump">
                     <label class="toggle-field">
@@ -165,9 +172,13 @@
                   <label class="nav-field-grow">按钮名称
                     <input type="text" name="nav_alt[__i__]" value="" maxlength="40" required data-nav-alt />
                   </label>
+                  <?php if ($uploadsEnabled): ?>
                   <label class="nav-field-file">更换图标
                     <input type="file" name="nav_img[__i__]" accept="image/png,image/jpeg,image/gif" data-nav-file />
                   </label>
+                  <?php else: ?>
+                  <span class="nav-field-file muted">更换图标：<?= $e($uploadDisabledMessage) ?></span>
+                  <?php endif; ?>
                 </div>
                 <div class="nav-line nav-line--jump">
                   <label class="toggle-field">
@@ -199,7 +210,7 @@
           </template>
 
           <div class="btn-row nav-form-actions">
-            <button type="button" class="secondary-button" id="navAddBtn">新增按钮</button>
+            <button type="button" class="secondary-button" id="navAddBtn"<?= $uploadsEnabled ? '' : ' disabled title="' . $e($uploadDisabledMessage) . '"' ?>>新增按钮</button>
             <button type="submit" class="primary-button" id="navSaveBtn">保存导航按钮</button>
           </div>
         </form>
@@ -599,7 +610,7 @@
           var hasFile = fileInput && fileInput.files && fileInput.files.length;
           if (!hasExisting && !hasFile) {
             e.preventDefault();
-            alert("新增按钮需要上传图标。");
+            alert(<?= json_encode($uploadsEnabled ? '新增按钮需要上传图标。' : $uploadDisabledMessage, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP) ?>);
             if (fileInput) fileInput.focus();
             return false;
           }
