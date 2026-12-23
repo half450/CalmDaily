@@ -17,7 +17,6 @@
   <main class="auth-card">
     <p class="admin-hero__eyebrow">CalmDaily</p>
     <h1>舒压日报后台</h1>
-    <p class="hint">默认账号 admin / changeme 或 zhangliyou / changeme，登录后请尽快修改密码。</p>
     <?php if ($error !== ''): ?>
       <p class="error"><?= $e($error) ?></p>
     <?php endif; ?>
