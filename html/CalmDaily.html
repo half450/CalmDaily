@@ -506,6 +506,7 @@
     </div>
   </div>
 
+  <script src="./cyolStatistic.js"></script>
   <script>
     /* ── 配置区：默认兜底，运行时从后台 API 覆盖 ── */
 
@@ -1133,6 +1134,14 @@
     }
 
     /* ── 启动 ── */
+    try {
+      if (typeof cyolStatistic === "function") {
+        cyolStatistic({ type: "h5", id: "CalmDaily" });
+      }
+    } catch (e) {
+      console.warn("cyolStatistic 上报失败：", e);
+    }
+
     loadAppConfig().then(function () {
       renderNav();
       initLive();
