@@ -56,7 +56,7 @@ sql/
    mysql -u... -p ai_daily < ../sql/init.sql
    ```
 5. 默认账号：`admin` / `changeme`，以及 `zhangliyou` / `changeme` — **登录后立即改密**。
-6. Nginx 参考 [deploy/nginx-calmdaily.conf.example](../deploy/nginx-calmdaily.conf.example)（**PHP 8.4-FPM**，`/CalmDaily/php/` → `php/public/`）。
+6. 网关配置（与 AITop10 一样由运维维护，仓库内不放模板）：**PHP 8.4+ FPM**，`/CalmDaily/php/` → `php/public/`；`/CalmDaily/html/` 为纯静态。
 7. 地址：
    - 后台：`/CalmDaily/php/admin/login`
    - 前端：`/CalmDaily/html/CalmDaily.html`
