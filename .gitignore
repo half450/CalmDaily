@@ -5,3 +5,6 @@ php/.env
 html/assets/nav-uploads/*
 !html/assets/nav-uploads/.gitkeep
 !html/assets/nav-uploads/.htaccess
+
+# 本地保存的服务器信息（含密码），不要提交
+*.local.md

@@ -92,6 +92,7 @@
                 }
                 $contId = isset($btn['contId']) ? $btn['contId'] : '';
                 $link = isset($btn['link']) ? $btn['link'] : '';
+                $nodeId = isset($btn['nodeId']) ? $btn['nodeId'] : '';
                 $isLink = ($ft === '6');
                 $img = isset($btn['img']) ? $btn['img'] : '';
               ?>
@@ -145,6 +146,14 @@
                   </div>
                   <label class="nav-link-field" data-nav-link-wrap <?= $isLink ? '' : 'hidden' ?>>外链地址
                     <input type="url" name="nav_link[<?= $i ?>]" value="<?= $e($link) ?>" maxlength="500" placeholder="https://" data-nav-link />
+                  </label>
+                  <label class="nav-link-field" data-nav-node-wrap <?= $ft === '9' ? '' : 'hidden' ?>>定位栏目（App 外打开时跳到专题内该栏目）
+                    <select name="nav_node_id[<?= $i ?>]" data-nav-node data-current="<?= $e($nodeId) ?>">
+                      <option value="">不定位（专题顶部）</option>
+                      <?php if ($nodeId !== ''): ?>
+                        <option value="<?= $e($nodeId) ?>" selected>栏目 <?= $e($nodeId) ?></option>
+                      <?php endif; ?>
+                    </select>
                   </label>
                   <div class="nav-row-actions">
                     <button type="button" class="ghost-button nav-remove-btn" data-nav-remove>删除</button>
@@ -201,6 +210,11 @@
                 </div>
                 <label class="nav-link-field" data-nav-link-wrap hidden>外链地址
                   <input type="url" name="nav_link[__i__]" value="" maxlength="500" placeholder="https://" data-nav-link />
+                </label>
+                <label class="nav-link-field" data-nav-node-wrap hidden>定位栏目（App 外打开时跳到专题内该栏目）
+                  <select name="nav_node_id[__i__]" data-nav-node data-current="">
+                    <option value="">不定位（专题顶部）</option>
+                  </select>
                 </label>
                 <div class="nav-row-actions">
                   <button type="button" class="ghost-button nav-remove-btn" data-nav-remove>删除</button>
@@ -469,10 +483,76 @@
         else toast.setAttribute("hidden", "hidden");
       }
 
+      var topicNodesCache = {};
+
+      function fetchTopicNodes(contId) {
+        if (!topicNodesCache[contId]) {
+          topicNodesCache[contId] = fetch("https://api.cyol.com/specialNews/details", {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              Accept: "application/json",
+              "cyol-client-type": "02",
+              "cyol-token": "Ecmmu18epJdP89fIlvX"
+            },
+            body: JSON.stringify({ contId: Number(contId) })
+          })
+            .then(function (res) { return res.json(); })
+            .then(function (json) {
+              var list = (json && json.data && json.data.specialChildList) || [];
+              return list
+                .map(function (child) { return child.nodeInfo || {}; })
+                .filter(function (node) { return node.nodeId; })
+                .map(function (node) { return { id: String(node.nodeId), name: node.name || "" }; });
+            })
+            .catch(function () {
+              delete topicNodesCache[contId];
+              return [];
+            });
+        }
+        return topicNodesCache[contId];
+      }
+
+      function loadNodeOptions(row) {
+        var nodeSelect = row.querySelector("[data-nav-node]");
+        var contInput = row.querySelector("[data-nav-cont]");
+        if (!nodeSelect || !contInput) return;
+        var contId = (contInput.value || "").replace(/\D/g, "");
+        if (!contId) return;
+        fetchTopicNodes(contId).then(function (nodes) {
+          if (!nodes.length) return;
+          var current = nodeSelect.value || nodeSelect.getAttribute("data-current") || "";
+          nodeSelect.innerHTML = "";
+          var none = document.createElement("option");
+          none.value = "";
+          none.textContent = "不定位（专题顶部）";
+          nodeSelect.appendChild(none);
+          var matched = false;
+          nodes.forEach(function (node) {
+            var opt = document.createElement("option");
+            opt.value = node.id;
+            opt.textContent = node.name + "（" + node.id + "）";
+            if (node.id === current) {
+              opt.selected = true;
+              matched = true;
+            }
+            nodeSelect.appendChild(opt);
+          });
+          if (current && !matched) {
+            var stale = document.createElement("option");
+            stale.value = current;
+            stale.textContent = "栏目 " + current + "（不在该专题中）";
+            stale.selected = true;
+            nodeSelect.appendChild(stale);
+          }
+        });
+      }
+
       function syncNavRow(row) {
         var typeSelect = row.querySelector("[data-nav-type]");
         var idWrap = row.querySelector("[data-nav-id-wrap]");
         var linkWrap = row.querySelector("[data-nav-link-wrap]");
+        var nodeWrap = row.querySelector("[data-nav-node-wrap]");
         if (!typeSelect || !idWrap || !linkWrap) return;
         var isLink = typeSelect.value === "6";
         if (isLink) {
@@ -481,6 +561,14 @@
         } else {
           linkWrap.setAttribute("hidden", "hidden");
           idWrap.removeAttribute("hidden");
+        }
+        if (nodeWrap) {
+          if (typeSelect.value === "9") {
+            nodeWrap.removeAttribute("hidden");
+            loadNodeOptions(row);
+          } else {
+            nodeWrap.setAttribute("hidden", "hidden");
+          }
         }
       }
 
@@ -506,6 +594,18 @@
           });
         }
         syncNavRow(row);
+
+        var contInput = row.querySelector("[data-nav-cont]");
+        if (contInput) {
+          contInput.addEventListener("change", function () {
+            var nodeSelect = row.querySelector("[data-nav-node]");
+            if (nodeSelect) {
+              nodeSelect.value = "";
+              nodeSelect.setAttribute("data-current", "");
+            }
+            syncNavRow(row);
+          });
+        }
 
         var fileInput = row.querySelector("[data-nav-file]");
         if (fileInput) {

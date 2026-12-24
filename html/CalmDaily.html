@@ -545,15 +545,15 @@
     var SHOW_ARTICLE_TIME = false;
 
     var NAV_BUTTONS = [
-      { img: "assets/button1_video.png", alt: "舒压视频", jump: { forwardType: "9", contId: "1448267" } },
-      { img: "assets/button2_art.png", alt: "舒压艺术", jump: { forwardType: "9", contId: "1448267" } },
-      { img: "assets/button3_community.png", alt: "舒压社群", jump: { forwardType: "54", contId: "5" } },
-      { img: "assets/button4_live.png", alt: "舒压直播", jump: { forwardType: "9", contId: "1448267" } },
-      { img: "assets/button5_music.png", alt: "舒压音乐", jump: { forwardType: "9", contId: "1448267" } },
-      { img: "assets/button6_poem.png", alt: "舒压诗歌", jump: { forwardType: "9", contId: "1448267" } },
-      { img: "assets/button7_news.png", alt: "中青健闻", jump: { forwardType: "9", contId: "1448267" } },
+      { img: "assets/button1_video.png", alt: "舒压视频", jump: { forwardType: "9", contId: "1448267", nodeId: "3991" } },
+      { img: "assets/button2_art.png", alt: "舒压艺术", jump: { forwardType: "9", contId: "1448267", nodeId: "3921" } },
+      { img: "assets/button3_community.png", alt: "舒压社群", jump: { forwardType: "54", contId: "19" } },
+      { img: "assets/button4_live.png", alt: "舒压直播", jump: { forwardType: "9", contId: "1448267", nodeId: "3923" } },
+      { img: "assets/button5_music.png", alt: "舒压音乐", jump: { forwardType: "9", contId: "1448267", nodeId: "3925" } },
+      { img: "assets/button6_poem.png", alt: "舒压诗歌", jump: { forwardType: "9", contId: "1448267", nodeId: "3928" } },
+      { img: "assets/button7_news.png", alt: "中青健闻", jump: { forwardType: "9", contId: "1448267", nodeId: "3924" } },
       { img: "assets/button8_mental.png", alt: "心理健康", jump: { forwardType: "6", link: "https://news.youth.cn/zt/wrxlzzcz/" } },
-      { img: "assets/button9_course.png", alt: "专家课程", jump: { forwardType: "9", contId: "1448267" } }
+      { img: "assets/button9_course.png", alt: "专家课程", jump: { forwardType: "9", contId: "1448267", nodeId: "3922" } }
     ];
 
     /**
@@ -616,7 +616,26 @@
         });
     }
 
-    /* ── App 跳转桥（与根目录「跳转测试.html」一致） ── */
+    /* ── App 跳转桥（与根目录「跳转测试.html」一致）；App 外按 forwardType 打开 wap 页 ── */
+
+    var WAP_BASE = "https://wap.cyol.com";
+    var WAP_PATHS = {
+      "4": "/commonDetail/",
+      "5": "/videoDetail/",
+      "7": "/atlasDetail/",
+      "8": "/liveDetail/",
+      "9": "/topicDetail/",
+      "54": "/circleHomeShare/"
+    };
+
+    function wapUrlOf(params) {
+      var ft = String(params.forwardType || "");
+      var contId = String(params.contId || "");
+      if (!WAP_PATHS[ft] || !contId) return params.link || "";
+      var url = WAP_BASE + WAP_PATHS[ft] + contId;
+      if (ft === "9" && params.nodeId) url += "#anchor-" + params.nodeId;
+      return url;
+    }
 
     function jump(params) {
       var payload = JSON.stringify(params);
@@ -633,9 +652,15 @@
           window.webkit.messageHandlers.cyolInAppRouter.postMessage(payload);
           return;
         }
-        console.warn("未检测到中青 App 桥，参数：", payload);
       } catch (e) {
-        console.error("跳转失败：", e.message);
+        console.error("App 跳转失败，改用网页打开：", e.message);
+      }
+
+      var url = wapUrlOf(params);
+      if (url) {
+        window.location.href = url;
+      } else {
+        console.warn("未检测到中青 App 桥，且无可用网页链接，参数：", payload);
       }
     }
 

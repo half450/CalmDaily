@@ -58,15 +58,15 @@ final class ConfigStore
                 'poster' => 'https://prod-cyolcos-1409912444.cos.ap-beijing.myqcloud.com/image/20260902/1788311233408.JPEG?imageMogr2/thumbnail/1000x/ignore-error/1',
             ],
             'navButtons' => [
-                ['img' => 'assets/button1_video.png', 'alt' => '舒压视频', 'visible' => true, 'jump' => ['forwardType' => '9', 'contId' => '1448267']],
-                ['img' => 'assets/button2_art.png', 'alt' => '舒压艺术', 'visible' => true, 'jump' => ['forwardType' => '9', 'contId' => '1448267']],
-                ['img' => 'assets/button3_community.png', 'alt' => '舒压社群', 'visible' => true, 'jump' => ['forwardType' => '54', 'contId' => '5']],
-                ['img' => 'assets/button4_live.png', 'alt' => '舒压直播', 'visible' => true, 'jump' => ['forwardType' => '9', 'contId' => '1448267']],
-                ['img' => 'assets/button5_music.png', 'alt' => '舒压音乐', 'visible' => true, 'jump' => ['forwardType' => '9', 'contId' => '1448267']],
-                ['img' => 'assets/button6_poem.png', 'alt' => '舒压诗歌', 'visible' => true, 'jump' => ['forwardType' => '9', 'contId' => '1448267']],
-                ['img' => 'assets/button7_news.png', 'alt' => '中青健闻', 'visible' => true, 'jump' => ['forwardType' => '9', 'contId' => '1448267']],
+                ['img' => 'assets/button1_video.png', 'alt' => '舒压视频', 'visible' => true, 'jump' => ['forwardType' => '9', 'contId' => '1448267', 'nodeId' => '3991']],
+                ['img' => 'assets/button2_art.png', 'alt' => '舒压艺术', 'visible' => true, 'jump' => ['forwardType' => '9', 'contId' => '1448267', 'nodeId' => '3921']],
+                ['img' => 'assets/button3_community.png', 'alt' => '舒压社群', 'visible' => true, 'jump' => ['forwardType' => '54', 'contId' => '19']],
+                ['img' => 'assets/button4_live.png', 'alt' => '舒压直播', 'visible' => true, 'jump' => ['forwardType' => '9', 'contId' => '1448267', 'nodeId' => '3923']],
+                ['img' => 'assets/button5_music.png', 'alt' => '舒压音乐', 'visible' => true, 'jump' => ['forwardType' => '9', 'contId' => '1448267', 'nodeId' => '3925']],
+                ['img' => 'assets/button6_poem.png', 'alt' => '舒压诗歌', 'visible' => true, 'jump' => ['forwardType' => '9', 'contId' => '1448267', 'nodeId' => '3928']],
+                ['img' => 'assets/button7_news.png', 'alt' => '中青健闻', 'visible' => true, 'jump' => ['forwardType' => '9', 'contId' => '1448267', 'nodeId' => '3924']],
                 ['img' => 'assets/button8_mental.png', 'alt' => '心理健康', 'visible' => true, 'jump' => ['forwardType' => '6', 'link' => 'https://news.youth.cn/zt/wrxlzzcz/']],
-                ['img' => 'assets/button9_course.png', 'alt' => '专家课程', 'visible' => true, 'jump' => ['forwardType' => '9', 'contId' => '1448267']],
+                ['img' => 'assets/button9_course.png', 'alt' => '专家课程', 'visible' => true, 'jump' => ['forwardType' => '9', 'contId' => '1448267', 'nodeId' => '3922']],
             ],
             'waterfall' => [
                 'showTime' => false,
@@ -89,7 +89,7 @@ final class ConfigStore
             $live = $liveStmt->fetch();
 
             $navStmt = $db->prepare(
-                'SELECT img, alt, jump_enabled, forward_type, cont_id, link_url FROM calmdaily_nav_button ORDER BY sort_order ASC, id ASC'
+                'SELECT img, alt, jump_enabled, forward_type, cont_id, link_url, node_id FROM calmdaily_nav_button ORDER BY sort_order ASC, id ASC'
             );
             $navStmt->execute([]);
             $navRows = $navStmt->fetchAll();
@@ -272,10 +272,14 @@ final class ConfigStore
                 $forwardType = $this->sanitizer->navForwardType($post['nav_forward_type'][$index] ?? '');
                 $contId = $this->sanitizer->contId($post['nav_cont_id'][$index] ?? '');
                 $link = $this->sanitizer->url($post['nav_link'][$index] ?? '', 500);
+                $nodeId = $this->sanitizer->contId($post['nav_node_id'][$index] ?? '');
                 if ($forwardType === '6') {
                     $contId = '';
                 } else {
                     $link = '';
+                }
+                if ($forwardType !== '9') {
+                    $nodeId = '';
                 }
 
                 $buttons[] = [
@@ -285,6 +289,7 @@ final class ConfigStore
                     'forwardType' => $forwardType,
                     'contId' => $contId,
                     'link' => $link,
+                    'nodeId' => $nodeId,
                 ];
             }
 
@@ -300,13 +305,14 @@ final class ConfigStore
             $db->exec('DELETE FROM calmdaily_nav_button');
 
             $insert = $db->prepare(
-                'INSERT INTO calmdaily_nav_button (sort_order, img, alt, jump_enabled, forward_type, cont_id, link_url) VALUES (?, ?, ?, ?, ?, ?, ?)'
+                'INSERT INTO calmdaily_nav_button (sort_order, img, alt, jump_enabled, forward_type, cont_id, link_url, node_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?)'
             );
 
             foreach ($buttons as $sort => $btn) {
                 $forwardType = !empty($btn['forwardType']) ? $btn['forwardType'] : null;
                 $contId = !empty($btn['contId']) ? $btn['contId'] : null;
                 $link = !empty($btn['link']) ? $btn['link'] : null;
+                $nodeId = !empty($btn['nodeId']) ? $btn['nodeId'] : null;
 
                 $insert->execute([
                     $sort + 1,
@@ -316,6 +322,7 @@ final class ConfigStore
                     $forwardType,
                     $contId,
                     $link,
+                    $nodeId,
                 ]);
             }
 
@@ -395,12 +402,16 @@ final class ConfigStore
             $forwardType = isset($row['forward_type']) ? (string) $row['forward_type'] : '';
             $contId = isset($row['cont_id']) ? (string) $row['cont_id'] : '';
             $link = isset($row['link_url']) ? (string) $row['link_url'] : '';
+            $nodeId = isset($row['node_id']) ? (string) $row['node_id'] : '';
 
             $jump = null;
             if ($forwardType === '6' && $link !== '') {
                 $jump = ['forwardType' => '6', 'link' => $link];
             } elseif ($forwardType !== '' && $contId !== '') {
                 $jump = ['forwardType' => $forwardType, 'contId' => $contId];
+                if ($forwardType === '9' && $nodeId !== '') {
+                    $jump['nodeId'] = $nodeId;
+                }
             }
 
             $buttons[] = [
@@ -410,6 +421,7 @@ final class ConfigStore
                 'forwardType' => $forwardType,
                 'contId' => $contId,
                 'link' => $link,
+                'nodeId' => $nodeId,
                 'jump' => $jump,
             ];
         }
@@ -513,13 +525,16 @@ final class ConfigStore
                 $draft['link'] = $link;
             } else {
                 $draft['contId'] = $contId;
+                $draft['nodeId'] = $btn['nodeId'] ?? '';
             }
             $jump = $this->normalizeJump($draft);
         }
+        $nodeId = '';
         if ($jump) {
             $forwardType = $jump['forwardType'];
             $contId = $jump['contId'] ?? '';
             $link = $jump['link'] ?? '';
+            $nodeId = $jump['nodeId'] ?? '';
         }
 
         return [
@@ -529,6 +544,7 @@ final class ConfigStore
             'forwardType' => $forwardType,
             'contId' => $contId,
             'link' => $link,
+            'nodeId' => $nodeId,
             'jump' => $jump,
         ];
     }
@@ -557,6 +573,11 @@ final class ConfigStore
             return null;
         }
 
-        return ['forwardType' => $forwardType, 'contId' => $contId];
+        $out = ['forwardType' => $forwardType, 'contId' => $contId];
+        $nodeId = $this->sanitizer->contId($jump['nodeId'] ?? '');
+        if ($forwardType === '9' && $nodeId !== '') {
+            $out['nodeId'] = $nodeId;
+        }
+        return $out;
     }
 }
