@@ -442,7 +442,9 @@
   <div class="page">
     <div class="page-bg" aria-hidden="true">
       <video
+        id="bgVideo"
         src="assets/bg-video.mp4"
+        poster="assets/bg-video-poster.jpg"
         autoplay
         muted
         loop
@@ -614,6 +616,56 @@
         .catch(function (err) {
           console.warn("读取后台配置失败，使用内置默认值。", err);
         });
+    }
+
+    /* ── 背景视频：微信等内置浏览器会拦截 autoplay，需主动 play()，并在首次触摸时兜底 ── */
+
+    function initBgVideo() {
+      var video = document.getElementById("bgVideo");
+      if (!video) return;
+
+      video.muted = true;
+      video.defaultMuted = true;
+      video.setAttribute("muted", "");
+      video.setAttribute("playsinline", "");
+
+      var played = false;
+      function tryPlay() {
+        if (played) return;
+        var p;
+        try { p = video.play(); } catch (e) { return; }
+        if (p && typeof p.then === "function") {
+          p.then(function () { played = true; }).catch(function () {});
+        } else {
+          played = true;
+        }
+      }
+
+      video.addEventListener("playing", function () { played = true; });
+
+      tryPlay();
+      video.addEventListener("loadedmetadata", tryPlay);
+      video.addEventListener("canplay", tryPlay);
+
+      /* 微信：JSBridge 就绪后再 play 一次（安卓/iOS 微信均适用） */
+      if (window.WeixinJSBridge) {
+        tryPlay();
+      } else {
+        document.addEventListener("WeixinJSBridgeReady", tryPlay, false);
+      }
+
+      /* 仍被拦截时，等用户第一次触摸/点击/滚动再播放 */
+      ["touchstart", "click", "scroll"].forEach(function (evt) {
+        document.addEventListener(evt, function once() {
+          tryPlay();
+          if (played) document.removeEventListener(evt, once, true);
+        }, { capture: true, passive: true });
+      });
+
+      /* 切回前台（如从微信其他页返回）时恢复播放 */
+      document.addEventListener("visibilitychange", function () {
+        if (!document.hidden) { played = false; tryPlay(); }
+      });
     }
 
     /* ── App 跳转桥（与根目录「跳转测试.html」一致）；App 外按 forwardType 打开 wap 页 ── */
@@ -1197,6 +1249,8 @@
     } catch (e) {
       console.warn("cyolStatistic 上报失败：", e);
     }
+
+    initBgVideo();
 
     loadAppConfig().then(function () {
       renderNav();
