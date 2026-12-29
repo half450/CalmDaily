@@ -70,7 +70,7 @@ final class ConfigStore
             ],
             'waterfall' => [
                 'showTime' => false,
-                'contIds' => ['1448267'],
+                'contIds' => ['1553621', '1553540', '1553720', '1553708', '1553712', '1553425', '1554298'],
             ],
             'recommend' => [
                 'enabled' => true,
@@ -162,7 +162,36 @@ final class ConfigStore
             ];
         }
         $config['navButtons'] = $visibleButtons;
+        $topicIds = $this->topicContIdsFromNavButtons($visibleButtons);
+        if ($topicIds !== []) {
+            $config['waterfall']['contIds'] = $topicIds;
+        }
         return $config;
+    }
+
+    /**
+     * 瀑布流专题 ID：取导航里可见的专题按钮，保持按钮顺序并去重。
+     *
+     * @param list<array<string, mixed>> $buttons
+     * @return list<string>
+     */
+    private function topicContIdsFromNavButtons(array $buttons): array
+    {
+        $ids = [];
+        foreach ($buttons as $btn) {
+            if (!is_array($btn)) {
+                continue;
+            }
+            $jump = $btn['jump'] ?? null;
+            if (!is_array($jump) || (string) ($jump['forwardType'] ?? '') !== '9') {
+                continue;
+            }
+            $id = $this->sanitizer->contId($jump['contId'] ?? '');
+            if ($id !== '' && !in_array($id, $ids, true)) {
+                $ids[] = $id;
+            }
+        }
+        return $ids;
     }
 
     /**

@@ -259,7 +259,7 @@
               <span class="toggle__ui" aria-hidden="true"><span class="toggle__knob"></span></span>
             </span>
           </label>
-          <p class="hint">关闭个性推荐后，前端瀑布流按发布时间排序，不再按用户爱好加权。点击仍会记录。</p>
+          <p class="hint">瀑布流展示导航按钮里各专题的稿件。关闭个性推荐后，前端瀑布流按发布时间排序，不再按用户爱好加权。点击仍会记录。</p>
           <div class="btn-row">
             <button type="submit" class="primary-button">保存瀑布流配置</button>
           </div>

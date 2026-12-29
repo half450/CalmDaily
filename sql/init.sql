@@ -99,7 +99,7 @@ INSERT INTO `calmdaily_admin_user` (`username`, `password_hash`, `status`) VALUE
 INSERT INTO `calmdaily_live` (`id`, `enabled`, `cont_id`, `forward_type`, `stream_url`, `title`, `poster`) VALUES
   (1, 1, '1458876', '8', 'https://css.cyol.com/zqh/1458876.m3u8', '“青年舒压艺术空间”慢直播', 'https://prod-cyolcos-1409912444.cos.ap-beijing.myqcloud.com/image/20260902/1788311233408.JPEG?imageMogr2/thumbnail/1000x/ignore-error/1');
 
--- 九宫格导航按钮（专题入口；瀑布流仍用看见情绪 1448267）
+-- 九宫格导航按钮（专题入口；瀑布流跟这些专题按钮走）
 INSERT INTO `calmdaily_nav_button` (`sort_order`, `img`, `alt`, `jump_enabled`, `forward_type`, `cont_id`, `link_url`, `node_id`) VALUES
   (1, 'assets/button1_video.png', '舒压视频', 1, '9', '1553621', NULL, NULL),
   (2, 'assets/button2_art.png', '舒压艺术', 1, '9', '1553540', NULL, NULL),
@@ -111,9 +111,9 @@ INSERT INTO `calmdaily_nav_button` (`sort_order`, `img`, `alt`, `jump_enabled`, 
   (8, 'assets/button8_mental.png', '心理健康', 1, '6', NULL, 'https://news.youth.cn/zt/wrxlzzcz/', NULL),
   (9, 'assets/button9_course.png', '专家课程', 1, '9', '1554298', NULL, NULL);
 
--- 瀑布流默认配置（看见情绪专题 1448267）
+-- 瀑布流默认配置（导航专题按钮；接口实际按当前可见专题按钮汇总）
 INSERT INTO `calmdaily_waterfall` (`id`, `show_time`, `cont_ids`) VALUES
-  (1, 0, '1448267');
+  (1, 0, '1553621,1553540,1553720,1553708,1553712,1553425,1554298');
 
 -- 个性推荐默认开启
 INSERT INTO `calmdaily_recommend` (`id`, `enabled`) VALUES

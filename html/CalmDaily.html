@@ -575,12 +575,12 @@
     var HLS_JS_SRC = "https://cdn.bootcdn.net/ajax/libs/hls.js/1.5.17/hls.min.js";
 
     /**
-     * 专题瀑布流：把专题下所有子栏目的稿件按发布时间混排，可一直下拉加载
+     * 专题瀑布流：把导航按钮里各专题的子栏目稿件按发布时间混排，可一直下拉加载
      *   detailsApi  拿专题的子栏目列表（nodeId）
      *   nodePageApi 按子栏目分页拉稿件（pageNum / pageSize）
      */
     var SPECIAL_CONFIG = {
-      contIds: ["1448267"],
+      contIds: ["1553621", "1553540", "1553720", "1553708", "1553712", "1553425", "1554298"],
       detailsApi: "https://api.cyol.com/specialNews/details",
       nodePageApi: "https://api.cyol.com/specialNews/specialNodePage",
       nodePageSize: 10
@@ -786,10 +786,31 @@
           if (cfg.recommend) {
             PERSONAL_RECOMMEND = !!cfg.recommend.enabled;
           }
+          applyNavTopicConfig();
         })
         .catch(function (err) {
           console.warn("读取后台配置失败，使用内置默认值。", err);
+          applyNavTopicConfig();
         });
+    }
+
+    function topicContIdsFromNav() {
+      var ids = [];
+      var seen = {};
+      NAV_BUTTONS.forEach(function (item) {
+        var jump = item && item.jump;
+        if (!jump || String(jump.forwardType) !== "9" || !jump.contId) return;
+        var id = String(jump.contId);
+        if (seen[id]) return;
+        seen[id] = true;
+        ids.push(id);
+      });
+      return ids;
+    }
+
+    function applyNavTopicConfig() {
+      var ids = topicContIdsFromNav();
+      if (ids.length) SPECIAL_CONFIG.contIds = ids;
     }
 
     /* ── 背景视频：微信等内置浏览器会拦截 autoplay，需主动 play()，并在首次触摸时兜底 ── */
@@ -901,7 +922,7 @@
         btn.innerHTML = '<img src="' + item.img + '" alt="' + item.alt + '" />';
         if (item.jump) {
           btn.addEventListener("click", function () {
-            if (item.jump.nodeId) recordInterest(item.jump.nodeId, "nav");
+            recordNavTopicInterest(item.jump);
             jump(item.jump);
           });
         }
@@ -1126,17 +1147,22 @@
     var wfColumns = null;
     var wfSeen = {};
 
+    var topicColumnsCache = {};
+    var topicColumnsReady = {};
+
     function fetchSpecialColumns(contId) {
-      return cyolPost(SPECIAL_CONFIG.detailsApi, { contId: Number(contId) })
+      contId = String(contId);
+      if (topicColumnsCache[contId]) return topicColumnsCache[contId];
+      topicColumnsCache[contId] = cyolPost(SPECIAL_CONFIG.detailsApi, { contId: Number(contId) })
         .then(function (json) {
           var data = unwrapSpecialResponse(json);
           if (!data) throw new Error("special details failed");
           var children = data.specialChildList || [];
-          return children
+          var columns = children
             .filter(function (child) { return child.nodeInfo && child.nodeInfo.nodeId; })
             .map(function (child) {
               return {
-                contId: String(contId),
+                contId: contId,
                 nodeId: String(child.nodeInfo.nodeId),
                 nodeType: Number(child.specialNodeType) || 1,
                 buf: [],
@@ -1145,7 +1171,38 @@
                 loading: null
               };
             });
+          topicColumnsReady[contId] = columns;
+          return columns;
+        })
+        .catch(function (err) {
+          delete topicColumnsCache[contId];
+          throw err;
         });
+      return topicColumnsCache[contId];
+    }
+
+    function prefetchNavTopicNodes() {
+      return Promise.all(SPECIAL_CONFIG.contIds.map(function (contId) {
+        return fetchSpecialColumns(contId).catch(function () { return []; });
+      }));
+    }
+
+    function recordNavTopicInterest(jump) {
+      if (!jump) return;
+      if (jump.nodeId) {
+        recordInterest(jump.nodeId, "nav");
+        return;
+      }
+      if (String(jump.forwardType) !== "9" || !jump.contId) return;
+      var contId = String(jump.contId);
+      var cached = topicColumnsReady[contId];
+      if (cached && cached.length) {
+        cached.forEach(function (col) { recordInterest(col.nodeId, "nav"); });
+        return;
+      }
+      fetchSpecialColumns(contId).then(function (cols) {
+        cols.forEach(function (col) { recordInterest(col.nodeId, "nav"); });
+      }).catch(function () {});
     }
 
     function initWaterfallColumns() {
@@ -1460,8 +1517,10 @@
     var SCORES_WAIT = 2000;
 
     loadAppConfig().then(function () {
+      applyNavTopicConfig();
       renderNav();
       initLive();
+      prefetchNavTopicNodes();
       if (!PERSONAL_RECOMMEND) return;
       return Promise.race([
         fetchInterestScores(),
