@@ -14,7 +14,7 @@ php/
   db.php            # 测试机/本地数据库连接（生产用 ../../weixin/db.php）
   .env.example      # 复制为 .env（不含数据库账号）
 html/
-  CalmDaily.html    # H5（启动时拉取 /php/api/site）
+  CalmDaily.html    # H5（启动时拉取 php/public/index.php?Controller=api&action=site）
   assets/           # 静态资源；导航图标上传到 assets/nav-uploads/
 跳转测试.html
 sql/
@@ -23,17 +23,19 @@ sql/
 
 ## 路由
 
-| Method | Path | 说明 |
-|--------|------|------|
-| GET | `/php/api/site` | 前端公开配置 JSON（无需登录） |
-| GET | `/php/api/interest` | 按 userId / clientId 返回栏目兴趣分 |
-| POST | `/php/api/interest/click` | 记录导航或稿件点击 |
-| GET/POST | `/php/admin/login` | 后台登录 |
-| GET/POST | `/php/admin` | 配置仪表盘 |
-| POST | `/php/admin/parse-live` | 直播解析 AJAX |
-| GET | `/php/admin/logout` | 登出 |
+入口统一为 `php/public/index.php`，用 GET 参数区分接口，不依赖伪静态转发。
 
-（以上路径相对站点挂载前缀；本地若 document root 为 `php/public`，则去掉 `/php` 前缀。）
+| Method | 地址 | 说明 |
+|--------|------|------|
+| GET | `/php/public/index.php?Controller=api&action=site` | 前端公开配置 JSON（无需登录） |
+| GET | `/php/public/index.php?Controller=api&action=interest` | 按 userId / clientId 返回栏目兴趣分 |
+| POST | `/php/public/index.php?Controller=api&action=interestClick` | 记录导航或稿件点击 |
+| GET/POST | `/php/public/index.php?Controller=admin&action=login` | 后台登录 |
+| GET/POST | `/php/public/index.php?Controller=admin&action=index` | 配置仪表盘 |
+| POST | `/php/public/index.php?Controller=admin&action=parseLive` | 直播解析 AJAX |
+| GET | `/php/public/index.php?Controller=admin&action=logout` | 登出 |
+
+（以上路径相对站点挂载前缀；本地若 document root 为 `php/public`，则入口为 `/index.php?...`。）
 
 ## 部署步骤（202 测试机）
 
@@ -58,11 +60,11 @@ sql/
    mysql -u... -p ai_daily < ../sql/init.sql
    ```
 5. 默认账号：`admin` / `changeme`，以及 `zhangliyou` / `changeme` — **登录后立即改密**。
-6. 网关配置（与 AITop10 一样由运维维护，仓库内不放模板）：**PHP 8.4+ FPM**，`/CalmDaily/php/` → `php/public/`；`/CalmDaily/html/` 为纯静态。
+6. 网关只需能执行 PHP 8.4+，并允许访问真实文件 `/CalmDaily/php/public/index.php`。`/CalmDaily/html/` 为纯静态。`src/`、`config/`、`templates/`、`vendor/`、`.env`、`db.php` 仍应禁止外网访问。
 7. 地址：
-   - 后台：`/CalmDaily/php/admin/login`
+   - 后台：`/CalmDaily/php/public/index.php?Controller=admin&action=login`
    - 前端：`/CalmDaily/html/CalmDaily.html`
-   - 配置接口：`/CalmDaily/php/api/site`
+   - 配置接口：`/CalmDaily/php/public/index.php?Controller=api&action=site`
 
 可选：在 `.env` 设置 `APP_BASE_PATH=/CalmDaily/php`（当自动检测基路径不准时）。
 
@@ -75,7 +77,7 @@ sql/
 | 瀑布流 | 是否显示稿件时间、是否开启个性推荐；稿件来自导航里的专题按钮 |
 | 个性推荐 | 个性化推荐用户数、整体爱好、用户爱好 |
 
-前端 `html/CalmDaily.html` 通过 `fetch("../php/api/site")` 覆盖本地默认配置。
+前端 `html/CalmDaily.html` 通过 `fetch("../php/public/index.php?Controller=api&action=site")` 覆盖本地默认配置。
 
 ## 安全说明
 
@@ -92,7 +94,8 @@ cd php
 cp .env.example .env
 composer install
 composer start
-# 访问 http://127.0.0.1:8080/api/site 与 /admin/login
+# 访问 http://127.0.0.1:8080/index.php?Controller=api&action=site
+# 与 http://127.0.0.1:8080/index.php?Controller=admin&action=login
 ```
 
 ## 生成新密码哈希

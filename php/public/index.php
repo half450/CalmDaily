@@ -12,6 +12,8 @@ $phpRoot = dirname(__DIR__);
 $dotenv = Dotenv\Dotenv::createImmutable($phpRoot);
 $dotenv->safeLoad();
 
+\CalmDaily\Support\QueryRoute::applyToGlobals();
+
 date_default_timezone_set('Asia/Shanghai');
 
 $containerBuilder = new ContainerBuilder();

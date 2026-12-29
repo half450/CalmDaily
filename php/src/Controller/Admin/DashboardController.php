@@ -212,7 +212,7 @@ final class DashboardController
     {
         $cssFile = dirname(__DIR__, 3) . '/public/assets/admin.css';
         $version = is_file($cssFile) ? (string) filemtime($cssFile) : '1';
-        return $this->paths->url('/assets/admin.css') . '?v=' . $version;
+        return $this->paths->assetUrl('/assets/admin.css') . '?v=' . $version;
     }
 
     /**

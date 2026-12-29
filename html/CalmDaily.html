@@ -543,7 +543,7 @@
   <script>
     /* ── 配置区：默认兜底，运行时从后台 API 覆盖 ── */
 
-    var CONFIG_API = "../php/api/site";
+    var CONFIG_API = "../php/public/index.php?Controller=api&action=site";
     var SHOW_ARTICLE_TIME = false;
 
     var NAV_BUTTONS = [
@@ -706,7 +706,8 @@
 
     /* ── 兴趣分：按专题子栏目 nodeId 累计，按钮 3 分、稿件 1 分 ── */
 
-    var INTEREST_API = "../php/api/interest";
+    var INTEREST_API = "../php/public/index.php?Controller=api&action=interest";
+    var INTEREST_CLICK_API = "../php/public/index.php?Controller=api&action=interestClick";
     var INTEREST_WEIGHTS = { nav: 3, article: 1 };
     var interestScores = {};
     var PERSONAL_RECOMMEND = true;
@@ -714,7 +715,7 @@
     function fetchInterestScores() {
       if (!PERSONAL_RECOMMEND) return Promise.resolve();
       return getIdentity().then(function (id) {
-        var qs = "?clientId=" + encodeURIComponent(id.clientId) + "&userId=" + encodeURIComponent(id.userId);
+        var qs = "&clientId=" + encodeURIComponent(id.clientId) + "&userId=" + encodeURIComponent(id.userId);
         return fetch(INTEREST_API + qs, { credentials: "same-origin" });
       }).then(function (res) {
         return res.ok ? res.json() : null;
@@ -745,7 +746,7 @@
           source: source,
           contId: contId ? String(contId) : ""
         });
-        var url = INTEREST_API + "/click";
+        var url = INTEREST_CLICK_API;
         // 点击后马上跳走，用 sendBeacon / keepalive 保证请求能发出去
         try {
           if (navigator.sendBeacon && navigator.sendBeacon(url, new Blob([body], { type: "text/plain" }))) return;

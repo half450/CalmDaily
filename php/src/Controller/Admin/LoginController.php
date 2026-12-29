@@ -56,7 +56,7 @@ final class LoginController
             'error' => $error,
             'csrfToken' => $this->csrf->token(),
             'loginUrl' => $this->paths->url('/admin/login'),
-            'assetsCss' => $this->paths->url('/assets/admin.css') . '?v=' . $cssVersion,
+            'assetsCss' => $this->paths->assetUrl('/assets/admin.css') . '?v=' . $cssVersion,
             'e' => static fn (mixed $v): string => htmlspecialchars((string) $v, ENT_QUOTES, 'UTF-8'),
         ]);
     }
