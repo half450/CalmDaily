@@ -511,7 +511,7 @@
   <script src="./cyolStatistic.js"></script>
   <script src="./QDTracker.umd.js"></script>
   <script>
-    /* ── 腾讯企点埋点：初始化后 SDK 自动上报 $pageview ── */
+    /* ── 腾讯企点埋点：初始化后 SDK 自动上报 $pageview；自定义事件见下方 trackCalmDailyPageView ── */
     (function () {
       // 与 AITop10 共用的正式空间 appkey；如 CalmDaily 有独立空间，改这里即可
       var QD_APPKEY = "1WEB06WFUUIB6I3A";
@@ -610,6 +610,25 @@
       return ua.indexOf("CYOLAPP") !== -1 ||
         !!window.cyol ||
         !!(window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.getLoginMessage);
+    }
+
+    /* ── 企点自定义事件：与 AITop10 相同，打开页面即上报；端内 / 端外分开 ── */
+    var QD_IN_APP_EVENT = "calm_daily_h5_app";
+    var QD_OUT_APP_EVENT = "calm_daily_h5";
+
+    function trackCalmDailyPageView() {
+      var tracker = window.qdtracker;
+      if (!tracker) {
+        console.warn("[QDTracker] SDK 实例未初始化，跳过上报");
+        return;
+      }
+      if (typeof tracker.track !== "function") {
+        console.warn("[QDTracker] qdtracker.track 不可用，跳过上报");
+        return;
+      }
+      var eventName = isInCyolApp() ? QD_IN_APP_EVENT : QD_OUT_APP_EVENT;
+      console.info("[QDTracker] 上报", eventName);
+      tracker.track(eventName);
     }
 
     function parseLoginMessage(payload) {
@@ -1428,6 +1447,12 @@
       }
     } catch (e) {
       console.warn("cyolStatistic 上报失败：", e);
+    }
+
+    try {
+      trackCalmDailyPageView();
+    } catch (e) {
+      console.warn("[QDTracker] 自定义事件上报失败：", e);
     }
 
     initBgVideo();
