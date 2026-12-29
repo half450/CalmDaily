@@ -282,6 +282,7 @@ final class InterestService
     private function topicName(string $nodeId, array $nodeNames): string
     {
         $name = trim((string) ($nodeNames[$nodeId] ?? ''));
-        return $name !== '' ? $name : ('栏目 ' . $nodeId);
+        $label = $name !== '' ? $name : '栏目';
+        return $label . ' #' . $nodeId;
     }
 }

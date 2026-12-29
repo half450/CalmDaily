@@ -306,7 +306,7 @@
               <tbody>
                 <?php foreach ($interestReport['topics'] as $topic): ?>
                   <tr>
-                    <td><?= $e($topic['name']) ?> <span class="muted">#<?= $e($topic['nodeId']) ?></span></td>
+                    <td><?= $e($topic['name']) ?></td>
                     <td><?= (int) $topic['userCount'] ?></td>
                     <td><?= (int) $topic['clicks'] ?></td>
                     <td><?= $e(number_format((float) $topic['score'], 2)) ?></td>

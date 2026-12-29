@@ -11,6 +11,7 @@ use CalmDaily\Service\ConfigStore;
 use CalmDaily\Service\InterestService;
 use CalmDaily\Service\LiveApiService;
 use CalmDaily\Service\PasswordHasher;
+use CalmDaily\Service\SpecialNewsService;
 use CalmDaily\Service\UploadService;
 use CalmDaily\Support\AppPaths;
 use CalmDaily\Support\Csrf;
@@ -81,6 +82,19 @@ return [
             $c->get(Sanitizer::class),
             (string) $settings['cyol']['api_url'],
             (string) $settings['cyol']['token'],
+            (string) $settings['cyol']['client_type'],
+        );
+    },
+
+    SpecialNewsService::class => static function (ContainerInterface $c): SpecialNewsService {
+        /** @var array $settings */
+        $settings = $c->get('settings');
+        $token = (string) $settings['cyol']['token'];
+        if ($token === '') {
+            $token = 'Ecmmu18epJdP89fIlvX';
+        }
+        return new SpecialNewsService(
+            $token,
             (string) $settings['cyol']['client_type'],
         );
     },
