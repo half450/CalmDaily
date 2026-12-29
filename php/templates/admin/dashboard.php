@@ -88,7 +88,7 @@
             <?php foreach ($config['navButtons'] as $i => $btn): ?>
               <?php
                 $visible = !isset($btn['visible']) || !empty($btn['visible']);
-                $ft = !empty($btn['forwardType']) ? $btn['forwardType'] : '54';
+                $ft = !empty($btn['forwardType']) ? (string) $btn['forwardType'] : '54';
                 if (!isset($navForwardTypes[$ft])) {
                     $ft = '54';
                 }
@@ -138,7 +138,7 @@
                     <label class="nav-field-type">类型
                       <select name="nav_forward_type[<?= $i ?>]" data-nav-type>
                         <?php foreach ($navForwardTypes as $value => $label): ?>
-                          <option value="<?= $e($value) ?>" <?= $ft === $value ? 'selected' : '' ?>><?= $e($label) ?></option>
+                          <option value="<?= $e($value) ?>" <?= $ft === (string) $value ? 'selected' : '' ?>><?= $e($label) ?></option>
                         <?php endforeach; ?>
                       </select>
                     </label>

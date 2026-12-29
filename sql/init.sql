@@ -99,17 +99,17 @@ INSERT INTO `calmdaily_admin_user` (`username`, `password_hash`, `status`) VALUE
 INSERT INTO `calmdaily_live` (`id`, `enabled`, `cont_id`, `forward_type`, `stream_url`, `title`, `poster`) VALUES
   (1, 1, '1458876', '8', 'https://css.cyol.com/zqh/1458876.m3u8', '“青年舒压艺术空间”慢直播', 'https://prod-cyolcos-1409912444.cos.ap-beijing.myqcloud.com/image/20260902/1788311233408.JPEG?imageMogr2/thumbnail/1000x/ignore-error/1');
 
--- 九宫格导航按钮（看见情绪专题 1448267）
+-- 九宫格导航按钮（专题入口；瀑布流仍用看见情绪 1448267）
 INSERT INTO `calmdaily_nav_button` (`sort_order`, `img`, `alt`, `jump_enabled`, `forward_type`, `cont_id`, `link_url`, `node_id`) VALUES
-  (1, 'assets/button1_video.png', '舒压视频', 1, '9', '1448267', NULL, '3991'),
-  (2, 'assets/button2_art.png', '舒压艺术', 1, '9', '1448267', NULL, '3921'),
+  (1, 'assets/button1_video.png', '舒压视频', 1, '9', '1553621', NULL, NULL),
+  (2, 'assets/button2_art.png', '舒压艺术', 1, '9', '1553540', NULL, NULL),
   (3, 'assets/button3_community.png', '舒压社群', 1, '54', '19', NULL, NULL),
-  (4, 'assets/button4_live.png', '舒压直播', 1, '9', '1448267', NULL, '3923'),
-  (5, 'assets/button5_music.png', '舒压音乐', 1, '9', '1448267', NULL, '3925'),
-  (6, 'assets/button6_poem.png', '舒压诗歌', 1, '9', '1448267', NULL, '3928'),
-  (7, 'assets/button7_news.png', '中青健闻', 1, '9', '1448267', NULL, '3924'),
+  (4, 'assets/button4_live.png', '舒压直播', 1, '9', '1553720', NULL, NULL),
+  (5, 'assets/button5_music.png', '舒压音乐', 1, '9', '1553708', NULL, NULL),
+  (6, 'assets/button6_poem.png', '舒压诗歌', 1, '9', '1553712', NULL, NULL),
+  (7, 'assets/button7_news.png', '中青健闻', 1, '9', '1553425', NULL, NULL),
   (8, 'assets/button8_mental.png', '心理健康', 1, '6', NULL, 'https://news.youth.cn/zt/wrxlzzcz/', NULL),
-  (9, 'assets/button9_course.png', '专家课程', 1, '9', '1448267', NULL, '3922');
+  (9, 'assets/button9_course.png', '专家课程', 1, '9', '1554298', NULL, NULL);
 
 -- 瀑布流默认配置（看见情绪专题 1448267）
 INSERT INTO `calmdaily_waterfall` (`id`, `show_time`, `cont_ids`) VALUES
