@@ -8,6 +8,7 @@ use CalmDaily\Database\DbProvider;
 use CalmDaily\Middleware\SessionMiddleware;
 use CalmDaily\Service\AuthService;
 use CalmDaily\Service\ConfigStore;
+use CalmDaily\Service\InterestService;
 use CalmDaily\Service\LiveApiService;
 use CalmDaily\Service\PasswordHasher;
 use CalmDaily\Service\UploadService;
@@ -96,6 +97,10 @@ return [
             $c->get(UploadService::class),
             $c->get(PasswordHasher::class),
         );
+    },
+
+    InterestService::class => static function (ContainerInterface $c): InterestService {
+        return new InterestService($c->get(DbProvider::class));
     },
 
     AuthService::class => static function (ContainerInterface $c): AuthService {

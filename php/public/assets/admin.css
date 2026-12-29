@@ -504,6 +504,89 @@ textarea:focus {
   display: none !important;
 }
 
+.stat-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  margin: 16px 0 8px;
+}
+
+.stat-card {
+  padding: 14px 12px;
+  border: 1px solid rgba(224, 165, 106, 0.28);
+  border-radius: 18px;
+  background: rgba(255, 248, 236, 0.95);
+}
+
+.stat-card__label {
+  margin: 0;
+  color: var(--ink-soft);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.stat-card__value {
+  margin: 6px 0 0;
+  color: #5a3418;
+  font-size: 28px;
+  font-weight: 700;
+  line-height: 1.1;
+}
+
+.interest-subtitle {
+  margin: 22px 0 10px;
+  color: #5a3418;
+  font-size: 16px;
+}
+
+.table-wrap {
+  overflow-x: auto;
+}
+
+.interest-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+.interest-table th,
+.interest-table td {
+  padding: 10px 8px;
+  border-bottom: 1px solid rgba(214, 170, 120, 0.35);
+  text-align: left;
+  vertical-align: top;
+}
+
+.interest-table th {
+  color: #8a5520;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.user-kind {
+  display: inline-block;
+  margin-right: 6px;
+  color: var(--ink-soft);
+  font-size: 12px;
+}
+
+.hobby-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.hobby-tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 8px;
+  border-radius: 999px;
+  background: #fff3e4;
+  color: #8a4d18;
+  font-size: 12px;
+  font-weight: 600;
+}
+
 .muted-panel {
   display: block;
   margin-top: 0;
@@ -524,8 +607,9 @@ textarea:focus {
   }
 
   .grid-2,
-  .nav-row {
-    grid-template-columns: 1fr;
+  .nav-row,
+  .stat-grid {
+    grid-template-columns: 1fr 1fr;
   }
 
   .nav-side {

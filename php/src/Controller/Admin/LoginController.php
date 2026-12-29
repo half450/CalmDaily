@@ -49,11 +49,14 @@ final class LoginController
             }
         }
 
+        $cssFile = dirname(__DIR__, 3) . '/public/assets/admin.css';
+        $cssVersion = is_file($cssFile) ? (string) filemtime($cssFile) : '1';
+
         return $this->view->render($response, 'admin/login.php', [
             'error' => $error,
             'csrfToken' => $this->csrf->token(),
             'loginUrl' => $this->paths->url('/admin/login'),
-            'assetsCss' => $this->paths->url('/assets/admin.css'),
+            'assetsCss' => $this->paths->url('/assets/admin.css') . '?v=' . $cssVersion,
             'e' => static fn (mixed $v): string => htmlspecialchars((string) $v, ENT_QUOTES, 'UTF-8'),
         ]);
     }

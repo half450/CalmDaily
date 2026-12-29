@@ -589,6 +589,154 @@
     var PAGE_SIZE = 12;
     var GUEST_TOKEN = "Ecmmu18epJdP89fIlvX";
 
+    /* ── 用户身份：中青 App 登录桥拿 userId，拿不到用本地 clientId ── */
+
+    var CLIENT_ID_KEY = "calmdaily-client-id";
+    var LOGIN_FUNCTION_TYPE = "calm_daily_identity";
+    var LOGIN_TIMEOUT = 1500;
+    var identityPromise = null;
+
+    function getClientId() {
+      var id = "";
+      try { id = localStorage.getItem(CLIENT_ID_KEY) || ""; } catch (e) {}
+      if (id) return id;
+      id = "calm-" + Date.now() + "-" + Math.random().toString(36).slice(2, 12);
+      try { localStorage.setItem(CLIENT_ID_KEY, id); } catch (e) {}
+      return id;
+    }
+
+    function isInCyolApp() {
+      var ua = navigator.userAgent || "";
+      return ua.indexOf("CYOLAPP") !== -1 ||
+        !!window.cyol ||
+        !!(window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.getLoginMessage);
+    }
+
+    function parseLoginMessage(payload) {
+      if (payload && typeof payload === "object") return payload;
+      try { return JSON.parse(payload) || {}; } catch (e) { return {}; }
+    }
+
+    function postLoginMessage(payload) {
+      if (window.cyol && typeof window.cyol.getLoginMessage === "function") {
+        try {
+          window.cyol.getLoginMessage(payload);
+        } catch (e) {
+          window.cyol.getLoginMessage();
+        }
+        return true;
+      }
+      var ios = window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.getLoginMessage;
+      if (ios) {
+        ios.postMessage(payload);
+        return true;
+      }
+      return false;
+    }
+
+    function requestCyolLogin() {
+      if (!isInCyolApp()) return Promise.resolve({});
+
+      return new Promise(function (resolve) {
+        var previous = window.webOnLoginMessage;
+        var settled = false;
+
+        function finish(result) {
+          if (settled) return;
+          settled = true;
+          window.webOnLoginMessage = previous;
+          resolve(result || {});
+        }
+
+        window.webOnLoginMessage = function (payload) {
+          if (typeof previous === "function") previous(payload);
+          var result = parseLoginMessage(payload);
+          if (result.functionType && result.functionType !== LOGIN_FUNCTION_TYPE) return;
+          finish(result);
+        };
+
+        var payload = JSON.stringify({ functionType: LOGIN_FUNCTION_TYPE, forceGetLoginInfo: "0" });
+        try {
+          if (!postLoginMessage(payload)) finish({});
+        } catch (e) {
+          finish({});
+        }
+        setTimeout(function () { finish({}); }, LOGIN_TIMEOUT);
+      });
+    }
+
+    function getIdentity() {
+      if (!identityPromise) {
+        identityPromise = requestCyolLogin().then(function (r) {
+          var userId = String(r.userId || "");
+          var h5Token = String(r.h5Token || "");
+          try {
+            if (h5Token) localStorage.setItem("cyol-token", h5Token);
+            else if (String(r.loginState) === "0") localStorage.removeItem("cyol-token");
+          } catch (e) {}
+          return {
+            userId: userId,
+            clientId: getClientId(),
+            loginState: String(r.loginState || (userId ? "1" : "0")),
+            h5Token: h5Token
+          };
+        });
+      }
+      return identityPromise;
+    }
+
+    /* ── 兴趣分：按专题子栏目 nodeId 累计，按钮 3 分、稿件 1 分 ── */
+
+    var INTEREST_API = "../php/api/interest";
+    var INTEREST_WEIGHTS = { nav: 3, article: 1 };
+    var interestScores = {};
+
+    function fetchInterestScores() {
+      return getIdentity().then(function (id) {
+        var qs = "?clientId=" + encodeURIComponent(id.clientId) + "&userId=" + encodeURIComponent(id.userId);
+        return fetch(INTEREST_API + qs, { credentials: "same-origin" });
+      }).then(function (res) {
+        return res.ok ? res.json() : null;
+      }).then(function (json) {
+        var scores = json && json.scores;
+        if (!scores || typeof scores !== "object") return;
+        Object.keys(scores).forEach(function (nodeId) {
+          var s = Number(scores[nodeId]);
+          if (s > 0) interestScores[nodeId] = (interestScores[nodeId] || 0) + s;
+        });
+      }).catch(function (err) {
+        console.warn("读取兴趣分失败，按时间排序。", err);
+      });
+    }
+
+    function recordInterest(nodeId, source, contId) {
+      nodeId = String(nodeId || "");
+      if (!/^\d+$/.test(nodeId) || !INTEREST_WEIGHTS[source]) return;
+      interestScores[nodeId] = (interestScores[nodeId] || 0) + INTEREST_WEIGHTS[source];
+
+      getIdentity().then(function (id) {
+        var body = JSON.stringify({
+          userId: id.userId,
+          clientId: id.clientId,
+          nodeId: nodeId,
+          source: source,
+          contId: contId ? String(contId) : ""
+        });
+        var url = INTEREST_API + "/click";
+        // 点击后马上跳走，用 sendBeacon / keepalive 保证请求能发出去
+        try {
+          if (navigator.sendBeacon && navigator.sendBeacon(url, new Blob([body], { type: "text/plain" }))) return;
+        } catch (e) {}
+        fetch(url, {
+          method: "POST",
+          headers: { "Content-Type": "text/plain" },
+          body: body,
+          keepalive: true,
+          credentials: "same-origin"
+        }).catch(function () {});
+      });
+    }
+
     function loadAppConfig() {
       return fetch(CONFIG_API, { credentials: "same-origin" })
         .then(function (res) {
@@ -726,7 +874,10 @@
         btn.type = "button";
         btn.innerHTML = '<img src="' + item.img + '" alt="' + item.alt + '" />';
         if (item.jump) {
-          btn.addEventListener("click", function () { jump(item.jump); });
+          btn.addEventListener("click", function () {
+            if (item.jump.nodeId) recordInterest(item.jump.nodeId, "nav");
+            jump(item.jump);
+          });
         }
         grid.appendChild(btn);
       });
@@ -992,7 +1143,9 @@
           var data = unwrapSpecialResponse(json);
           if (!data) throw new Error("empty");
           (data.list || []).forEach(function (item) {
-            col.buf.push(normalizeArticle(item));
+            var article = normalizeArticle(item);
+            article.nodeId = col.nodeId;
+            col.buf.push(article);
           });
           col.hasNext = !!data.hasNext && !!(data.list && data.list.length);
           col.nextPage = Number(data.nextPageNum) || col.nextPage + 1;
@@ -1009,8 +1162,20 @@
       return !!wfColumns && wfColumns.some(function (c) { return c.buf.length || c.hasNext; });
     }
 
+    /* 兴趣加权：ts 为毫秒；1 分约等于提前 3 天，分数取对数，最多提前 30 天，避免只剩一个栏目 */
+    var DAY_MS = 86400000;
+    var BOOST_PER_POINT = 3 * DAY_MS;
+    var BOOST_CAP = 30 * DAY_MS;
+
+    function colPriority(c) {
+      var s = interestScores[c.nodeId] || 0;
+      var boost = s > 0 ? Math.min(Math.log(1 + s) / Math.LN2 * BOOST_PER_POINT, BOOST_CAP) : 0;
+      return c.buf[0].ts + boost;
+    }
+
     /**
-     * 取下一批：每个子栏目取最新的一条比较发布时间，最新的先上（多路归并）
+     * 取下一批：每个子栏目取最新的一条，按发布时间加兴趣加权比较，优先级高的先上（多路归并）
+     * 没有任何兴趣分时就是纯时间顺序
      * @returns {Promise<{ list: Array, hasMore: boolean }>}
      */
     function fetchArticles() {
@@ -1022,8 +1187,14 @@
         var need = wfColumns.filter(function (c) { return !c.buf.length && c.hasNext; });
         return Promise.all(need.map(fetchColumnPage)).then(function () {
           var best = null;
+          var bestPriority = 0;
           wfColumns.forEach(function (c) {
-            if (c.buf.length && (!best || c.buf[0].ts > best.buf[0].ts)) best = c;
+            if (!c.buf.length) return;
+            var p = colPriority(c);
+            if (!best || p > bestPriority) {
+              best = c;
+              bestPriority = p;
+            }
           });
           if (!best) return;
 
@@ -1160,6 +1331,7 @@
       card.insertBefore(media, card.firstChild);
 
       card.addEventListener("click", function () {
+        if (item.nodeId) recordInterest(item.nodeId, "article", item.id);
         if (item.jump) jump(item.jump);
       });
 
@@ -1252,9 +1424,17 @@
 
     initBgVideo();
 
+    var SCORES_WAIT = 2000;
+    var scoresReady = Promise.race([
+      fetchInterestScores(),
+      new Promise(function (resolve) { setTimeout(resolve, SCORES_WAIT); })
+    ]);
+
     loadAppConfig().then(function () {
       renderNav();
       initLive();
+      return scoresReady;
+    }).then(function () {
       initWaterfall();
     });
   </script>

@@ -64,6 +64,20 @@ CREATE TABLE `calmdaily_waterfall` (
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='CalmDaily 瀑布流配置';
 
+DROP TABLE IF EXISTS `calmdaily_interest_event`;
+CREATE TABLE `calmdaily_interest_event` (
+  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `user_id` varchar(64) NOT NULL DEFAULT '' COMMENT '中青 App 用户 ID，未登录为空',
+  `client_id` varchar(64) NOT NULL DEFAULT '' COMMENT '本地设备 ID',
+  `node_id` int(10) unsigned NOT NULL COMMENT '专题子栏目 nodeId',
+  `source` enum('nav','article') NOT NULL COMMENT 'nav 点击按钮，article 点击稿件',
+  `cont_id` bigint(20) unsigned DEFAULT NULL COMMENT '稿件 contId',
+  `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  KEY `idx_user_created` (`user_id`, `created_at`),
+  KEY `idx_client_created` (`client_id`, `created_at`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='CalmDaily 用户兴趣点击';
+
 -- -----------------------------------------------------------------------------
 -- 2. 初始数据
 -- -----------------------------------------------------------------------------

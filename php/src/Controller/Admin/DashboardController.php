@@ -6,6 +6,7 @@ namespace CalmDaily\Controller\Admin;
 
 use CalmDaily\Service\AuthService;
 use CalmDaily\Service\ConfigStore;
+use CalmDaily\Service\InterestService;
 use CalmDaily\Service\LiveApiService;
 use CalmDaily\Service\UploadService;
 use CalmDaily\Support\AppPaths;
@@ -14,12 +15,14 @@ use CalmDaily\Support\Sanitizer;
 use CalmDaily\Support\View;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
+use Throwable;
 
 final class DashboardController
 {
     public function __construct(
         private readonly AuthService $auth,
         private readonly ConfigStore $configStore,
+        private readonly InterestService $interestService,
         private readonly LiveApiService $liveApi,
         private readonly Sanitizer $sanitizer,
         private readonly Csrf $csrf,
@@ -63,6 +66,8 @@ final class DashboardController
                     $activePanel = 'nav';
                 } elseif ($action === 'waterfall') {
                     $activePanel = 'waterfall';
+                } elseif ($action === 'interest') {
+                    $activePanel = 'interest';
                 } elseif ($action === 'password') {
                     $activePanel = 'password';
                 }
@@ -153,17 +158,20 @@ final class DashboardController
             $params = $request->getQueryParams();
             if (isset($params['panel'])) {
                 $panel = $this->sanitizer->string($params['panel'], 20);
-                if (in_array($panel, ['live', 'nav', 'waterfall', 'password'], true)) {
+                if (in_array($panel, ['live', 'nav', 'waterfall', 'interest', 'password'], true)) {
                     $activePanel = $panel;
                 }
             }
         }
+
+        $interestReport = $this->loadInterestReport($config, $dbError);
 
         return $this->view->render($response, 'admin/dashboard.php', [
             'message' => $message,
             'error' => $error,
             'dbError' => $dbError,
             'config' => $config,
+            'interestReport' => $interestReport,
             'navForwardTypes' => $navForwardTypes,
             'activePanel' => $activePanel,
             'username' => $username,
@@ -175,7 +183,7 @@ final class DashboardController
             'logoutUrl' => $this->paths->url('/admin/logout'),
             'parseLiveUrl' => $this->paths->url('/admin/parse-live'),
             'apiSiteUrl' => $this->paths->url('/api/site'),
-            'assetsCss' => $this->paths->url('/assets/admin.css'),
+            'assetsCss' => $this->adminCssUrl(),
             'e' => static fn (mixed $v): string => htmlspecialchars((string) $v, ENT_QUOTES, 'UTF-8'),
         ]);
     }
@@ -199,6 +207,50 @@ final class DashboardController
         }
 
         return false;
+    }
+
+    private function adminCssUrl(): string
+    {
+        $cssFile = dirname(__DIR__, 3) . '/public/assets/admin.css';
+        $version = is_file($cssFile) ? (string) filemtime($cssFile) : '1';
+        return $this->paths->url('/assets/admin.css') . '?v=' . $version;
+    }
+
+    /**
+     * @param array<string, mixed> $config
+     * @return array<string, mixed>
+     */
+    private function loadInterestReport(array $config, string &$dbError): array
+    {
+        $nodeNames = [];
+        foreach ($config['navButtons'] ?? [] as $btn) {
+            if (!is_array($btn)) {
+                continue;
+            }
+            $nodeId = trim((string) ($btn['nodeId'] ?? ''));
+            $name = trim((string) ($btn['alt'] ?? ''));
+            if ($nodeId !== '' && $name !== '') {
+                $nodeNames[$nodeId] = $name;
+            }
+        }
+
+        try {
+            return $this->interestService->adminReport($nodeNames);
+        } catch (Throwable) {
+            if ($dbError === '') {
+                $dbError = '读取兴趣数据失败。';
+            }
+            return [
+                'windowDays' => 90,
+                'userCount' => 0,
+                'loggedInCount' => 0,
+                'guestCount' => 0,
+                'eventCount' => 0,
+                'topics' => [],
+                'users' => [],
+                'truncated' => false,
+            ];
+        }
     }
 
     /**

@@ -7,6 +7,7 @@
 /** @var string $activePanel */
 /** @var string $username */
 /** @var array $liveForm */
+/** @var array $interestReport */
 /** @var string $csrfToken */
 /** @var string $adminUrl */
 /** @var string $logoutUrl */
@@ -36,6 +37,7 @@
           <button type="button" class="secondary-button<?= $activePanel === 'live' ? ' secondary-button--active' : '' ?>" data-panel="live">直播配置</button>
           <button type="button" class="secondary-button<?= $activePanel === 'nav' ? ' secondary-button--active' : '' ?>" data-panel="nav">导航按钮</button>
           <button type="button" class="secondary-button<?= $activePanel === 'waterfall' ? ' secondary-button--active' : '' ?>" data-panel="waterfall">瀑布流</button>
+          <button type="button" class="secondary-button<?= $activePanel === 'interest' ? ' secondary-button--active' : '' ?>" data-panel="interest">兴趣推荐</button>
           <button type="button" class="secondary-button<?= $activePanel === 'password' ? ' secondary-button--active' : '' ?>" data-panel="password">修改密码</button>
           <a class="ghost-button" href="<?= $e($logoutUrl) ?>">退出</a>
         </div>
@@ -254,6 +256,102 @@
             <button type="submit" class="primary-button">保存瀑布流配置</button>
           </div>
         </form>
+      </section>
+
+      <section class="panel<?= $activePanel === 'interest' ? ' is-active' : '' ?>" id="panel-interest" data-panel-section="interest">
+        <p class="panel-head__eyebrow">INTEREST</p>
+        <h2>兴趣推荐</h2>
+        <p class="hint">统计近 <?= (int) ($interestReport['windowDays'] ?? 90) ?> 天有点击的用户。点过导航按钮或瀑布流稿件后，前端会按栏目兴趣给瀑布流加权，这里视为已做个性化推荐。兴趣分与前台一致：按钮 3 分、稿件 1 分，按 14 天半衰期衰减。</p>
+        <div class="stat-grid">
+          <div class="stat-card">
+            <p class="stat-card__label">个性化推荐用户</p>
+            <p class="stat-card__value"><?= (int) ($interestReport['userCount'] ?? 0) ?></p>
+          </div>
+          <div class="stat-card">
+            <p class="stat-card__label">登录用户</p>
+            <p class="stat-card__value"><?= (int) ($interestReport['loggedInCount'] ?? 0) ?></p>
+          </div>
+          <div class="stat-card">
+            <p class="stat-card__label">未登录设备</p>
+            <p class="stat-card__value"><?= (int) ($interestReport['guestCount'] ?? 0) ?></p>
+          </div>
+          <div class="stat-card">
+            <p class="stat-card__label">点击次数</p>
+            <p class="stat-card__value"><?= (int) ($interestReport['eventCount'] ?? 0) ?></p>
+          </div>
+        </div>
+
+        <h3 class="interest-subtitle">整体爱好</h3>
+        <?php if (empty($interestReport['topics'])): ?>
+          <p class="hint">还没有兴趣数据。用户在前端点击栏目或稿件后会出现在这里。</p>
+        <?php else: ?>
+          <div class="table-wrap">
+            <table class="interest-table">
+              <thead>
+                <tr>
+                  <th>栏目</th>
+                  <th>感兴趣用户</th>
+                  <th>点击次数</th>
+                  <th>合计兴趣分</th>
+                </tr>
+              </thead>
+              <tbody>
+                <?php foreach ($interestReport['topics'] as $topic): ?>
+                  <tr>
+                    <td><?= $e($topic['name']) ?> <span class="muted">#<?= $e($topic['nodeId']) ?></span></td>
+                    <td><?= (int) $topic['userCount'] ?></td>
+                    <td><?= (int) $topic['clicks'] ?></td>
+                    <td><?= $e(number_format((float) $topic['score'], 2)) ?></td>
+                  </tr>
+                <?php endforeach; ?>
+              </tbody>
+            </table>
+          </div>
+        <?php endif; ?>
+
+        <h3 class="interest-subtitle">用户爱好</h3>
+        <?php if (empty($interestReport['users'])): ?>
+          <p class="hint">暂无用户记录。</p>
+        <?php else: ?>
+          <?php if (!empty($interestReport['truncated'])): ?>
+            <p class="hint">用户较多，这里只显示最近活跃的 200 人。</p>
+          <?php endif; ?>
+          <div class="table-wrap">
+            <table class="interest-table">
+              <thead>
+                <tr>
+                  <th>用户</th>
+                  <th>爱好</th>
+                  <th>点击</th>
+                  <th>最近活跃</th>
+                </tr>
+              </thead>
+              <tbody>
+                <?php foreach ($interestReport['users'] as $user): ?>
+                  <tr>
+                    <td>
+                      <span class="user-kind"><?= ($user['kind'] ?? '') === 'user' ? '登录用户' : '未登录' ?></span>
+                      <code><?= $e($user['id'] ?? '') ?></code>
+                    </td>
+                    <td>
+                      <?php if (empty($user['hobbies'])): ?>
+                        <span class="muted">暂无</span>
+                      <?php else: ?>
+                        <div class="hobby-tags">
+                          <?php foreach ($user['hobbies'] as $hobby): ?>
+                            <span class="hobby-tag"><?= $e($hobby['name']) ?> <?= $e(number_format((float) $hobby['score'], 2)) ?></span>
+                          <?php endforeach; ?>
+                        </div>
+                      <?php endif; ?>
+                    </td>
+                    <td><?= (int) ($user['clicks'] ?? 0) ?></td>
+                    <td><?= $e($user['lastActive'] ?? '') ?></td>
+                  </tr>
+                <?php endforeach; ?>
+              </tbody>
+            </table>
+          </div>
+        <?php endif; ?>
       </section>
 
       <section class="panel<?= $activePanel === 'password' ? ' is-active' : '' ?>" id="panel-password" data-panel-section="password">

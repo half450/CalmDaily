@@ -26,6 +26,8 @@ sql/
 | Method | Path | 说明 |
 |--------|------|------|
 | GET | `/php/api/site` | 前端公开配置 JSON（无需登录） |
+| GET | `/php/api/interest` | 按 userId / clientId 返回栏目兴趣分 |
+| POST | `/php/api/interest/click` | 记录导航或稿件点击 |
 | GET/POST | `/php/admin/login` | 后台登录 |
 | GET/POST | `/php/admin` | 配置仪表盘 |
 | POST | `/php/admin/parse-live` | 直播解析 AJAX |
@@ -71,6 +73,7 @@ sql/
 | 直播 | 是否显示、稿件 contId、forwardType、m3u8 流地址、标题、封面 |
 | 导航按钮 | 名称、图标、是否跳转、forwardType、contId / 外链 |
 | 瀑布流 | 是否显示稿件时间、专题 contIds |
+| 兴趣推荐 | 后台只读：个性化推荐用户数、整体爱好、用户爱好 |
 
 前端 `html/CalmDaily.html` 通过 `fetch("../php/api/site")` 覆盖本地默认配置。
 
