@@ -439,6 +439,22 @@ textarea:focus {
   white-space: nowrap;
 }
 
+.toggle-field--inline {
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin: 8px 0 12px;
+  padding: 12px 14px;
+  border: 1px solid #e2c9a8;
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.75);
+}
+
+.recommend-switch-form {
+  margin-bottom: 18px;
+}
+
 .toggle-field__text {
   line-height: 1.2;
 }

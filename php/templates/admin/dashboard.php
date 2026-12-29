@@ -37,7 +37,7 @@
           <button type="button" class="secondary-button<?= $activePanel === 'live' ? ' secondary-button--active' : '' ?>" data-panel="live">直播配置</button>
           <button type="button" class="secondary-button<?= $activePanel === 'nav' ? ' secondary-button--active' : '' ?>" data-panel="nav">导航按钮</button>
           <button type="button" class="secondary-button<?= $activePanel === 'waterfall' ? ' secondary-button--active' : '' ?>" data-panel="waterfall">瀑布流</button>
-          <button type="button" class="secondary-button<?= $activePanel === 'interest' ? ' secondary-button--active' : '' ?>" data-panel="interest">兴趣推荐</button>
+          <button type="button" class="secondary-button<?= $activePanel === 'interest' ? ' secondary-button--active' : '' ?>" data-panel="interest">个性推荐</button>
           <button type="button" class="secondary-button<?= $activePanel === 'password' ? ' secondary-button--active' : '' ?>" data-panel="password">修改密码</button>
           <a class="ghost-button" href="<?= $e($logoutUrl) ?>">退出</a>
         </div>
@@ -259,9 +259,24 @@
       </section>
 
       <section class="panel<?= $activePanel === 'interest' ? ' is-active' : '' ?>" id="panel-interest" data-panel-section="interest">
-        <p class="panel-head__eyebrow">INTEREST</p>
-        <h2>兴趣推荐</h2>
-        <p class="hint">统计近 <?= (int) ($interestReport['windowDays'] ?? 90) ?> 天有点击的用户。点过导航按钮或瀑布流稿件后，前端会按栏目兴趣给瀑布流加权，这里视为已做个性化推荐。兴趣分与前台一致：按钮 3 分、稿件 1 分，按 14 天半衰期衰减。</p>
+        <p class="panel-head__eyebrow">RECOMMEND</p>
+        <h2>个性推荐</h2>
+        <form method="post" action="<?= $e($adminUrl) ?>" class="recommend-switch-form">
+          <input type="hidden" name="csrf_token" value="<?= $e($csrfToken) ?>" />
+          <input type="hidden" name="action" value="recommend" />
+          <label class="toggle-field toggle-field--inline">
+            <span class="toggle-field__text">开启个性推荐</span>
+            <span class="toggle">
+              <input type="checkbox" name="recommend_enabled" value="1" <?= !empty($config['recommend']['enabled']) ? 'checked' : '' ?> />
+              <span class="toggle__ui" aria-hidden="true"><span class="toggle__knob"></span></span>
+            </span>
+          </label>
+          <p class="hint">关闭后，前端瀑布流按发布时间排序，不再按用户爱好加权，也不再记录新的点击。</p>
+          <div class="btn-row">
+            <button type="submit" class="primary-button">保存开关</button>
+          </div>
+        </form>
+        <p class="hint">统计近 <?= (int) ($interestReport['windowDays'] ?? 90) ?> 天有点击的用户。点过导航按钮或瀑布流稿件后，前端会按栏目爱好给瀑布流加权。分数规则：按钮 3 分、稿件 1 分，按 14 天半衰期衰减。</p>
         <div class="stat-grid">
           <div class="stat-card">
             <p class="stat-card__label">个性化推荐用户</p>

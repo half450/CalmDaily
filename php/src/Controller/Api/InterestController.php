@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace CalmDaily\Controller\Api;
 
+use CalmDaily\Service\ConfigStore;
 use CalmDaily\Service\InterestService;
 use CalmDaily\Support\JsonResponder;
 use Psr\Http\Message\ResponseInterface;
@@ -12,8 +13,10 @@ use Throwable;
 
 final class InterestController
 {
-    public function __construct(private readonly InterestService $interestService)
-    {
+    public function __construct(
+        private readonly InterestService $interestService,
+        private readonly ConfigStore $configStore,
+    ) {
     }
 
     public function scores(ServerRequestInterface $request, ResponseInterface $response): ResponseInterface
@@ -22,10 +25,13 @@ final class InterestController
         $userId = InterestService::cleanId($query['userId'] ?? '');
         $clientId = InterestService::cleanId($query['clientId'] ?? '');
 
-        try {
-            $scores = $this->interestService->scores($userId, $clientId);
-        } catch (Throwable) {
-            $scores = [];
+        $scores = [];
+        if ($this->configStore->isRecommendEnabled()) {
+            try {
+                $scores = $this->interestService->scores($userId, $clientId);
+            } catch (Throwable) {
+                $scores = [];
+            }
         }
 
         return JsonResponder::write($this->noStore($response), ['scores' => (object) $scores], 200);
@@ -50,6 +56,10 @@ final class InterestController
 
         if (($userId === '' && $clientId === '') || $nodeId === null || !InterestService::isValidSource($source)) {
             return JsonResponder::write($this->noStore($response), ['ok' => false, 'error' => 'invalid params'], 400);
+        }
+
+        if (!$this->configStore->isRecommendEnabled()) {
+            return JsonResponder::write($this->noStore($response), ['ok' => true], 200);
         }
 
         try {

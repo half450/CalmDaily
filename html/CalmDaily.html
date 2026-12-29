@@ -690,8 +690,10 @@
     var INTEREST_API = "../php/api/interest";
     var INTEREST_WEIGHTS = { nav: 3, article: 1 };
     var interestScores = {};
+    var PERSONAL_RECOMMEND = true;
 
     function fetchInterestScores() {
+      if (!PERSONAL_RECOMMEND) return Promise.resolve();
       return getIdentity().then(function (id) {
         var qs = "?clientId=" + encodeURIComponent(id.clientId) + "&userId=" + encodeURIComponent(id.userId);
         return fetch(INTEREST_API + qs, { credentials: "same-origin" });
@@ -710,6 +712,7 @@
     }
 
     function recordInterest(nodeId, source, contId) {
+      if (!PERSONAL_RECOMMEND) return;
       nodeId = String(nodeId || "");
       if (!/^\d+$/.test(nodeId) || !INTEREST_WEIGHTS[source]) return;
       interestScores[nodeId] = (interestScores[nodeId] || 0) + INTEREST_WEIGHTS[source];
@@ -759,6 +762,9 @@
             if (cfg.waterfall.contIds && cfg.waterfall.contIds.length) {
               SPECIAL_CONFIG.contIds = cfg.waterfall.contIds;
             }
+          }
+          if (cfg.recommend) {
+            PERSONAL_RECOMMEND = !!cfg.recommend.enabled;
           }
         })
         .catch(function (err) {
@@ -1425,15 +1431,15 @@
     initBgVideo();
 
     var SCORES_WAIT = 2000;
-    var scoresReady = Promise.race([
-      fetchInterestScores(),
-      new Promise(function (resolve) { setTimeout(resolve, SCORES_WAIT); })
-    ]);
 
     loadAppConfig().then(function () {
       renderNav();
       initLive();
-      return scoresReady;
+      if (!PERSONAL_RECOMMEND) return;
+      return Promise.race([
+        fetchInterestScores(),
+        new Promise(function (resolve) { setTimeout(resolve, SCORES_WAIT); })
+      ]);
     }).then(function () {
       initWaterfall();
     });

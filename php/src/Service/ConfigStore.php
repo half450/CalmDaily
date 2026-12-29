@@ -72,6 +72,9 @@ final class ConfigStore
                 'showTime' => false,
                 'contIds' => ['1448267'],
             ],
+            'recommend' => [
+                'enabled' => true,
+            ],
         ];
     }
 
@@ -100,6 +103,20 @@ final class ConfigStore
             $wfStmt->execute([]);
             $wf = $wfStmt->fetch();
 
+            $recommendEnabled = true;
+            try {
+                $recStmt = $db->prepare(
+                    'SELECT enabled FROM calmdaily_recommend WHERE id = 1 LIMIT 1'
+                );
+                $recStmt->execute([]);
+                $rec = $recStmt->fetch();
+                if ($rec) {
+                    $recommendEnabled = (int) $rec['enabled'] === 1;
+                }
+            } catch (Throwable) {
+                $recommendEnabled = true;
+            }
+
             if (!$live || $navRows === [] || !$wf) {
                 return $this->defaultSiteConfig();
             }
@@ -117,6 +134,9 @@ final class ConfigStore
                 'waterfall' => [
                     'showTime' => (int) $wf['show_time'] === 1,
                     'contIds' => $this->parseContIds((string) $wf['cont_ids']),
+                ],
+                'recommend' => [
+                    'enabled' => $recommendEnabled,
                 ],
             ]);
         } catch (Throwable) {
@@ -229,6 +249,32 @@ final class ConfigStore
             $this->lastDbError = $e->getMessage();
             return false;
         }
+    }
+
+    /**
+     * @param array<string, mixed> $post
+     */
+    public function saveRecommendFromPost(array $post): bool
+    {
+        try {
+            $enabled = !empty($post['recommend_enabled']) ? 1 : 0;
+            $stmt = $this->db()->prepare(
+                'INSERT INTO calmdaily_recommend (id, enabled) VALUES (1, ?)
+                 ON DUPLICATE KEY UPDATE enabled = VALUES(enabled)'
+            );
+            $stmt->execute([$enabled]);
+            $this->lastDbError = '';
+            return true;
+        } catch (Throwable $e) {
+            $this->lastDbError = $e->getMessage();
+            return false;
+        }
+    }
+
+    public function isRecommendEnabled(): bool
+    {
+        $config = $this->readSiteConfig();
+        return !empty($config['recommend']['enabled']);
     }
 
     /**
@@ -494,6 +540,10 @@ final class ConfigStore
                     $out['waterfall']['contIds'] = $ids;
                 }
             }
+        }
+
+        if (isset($config['recommend']) && is_array($config['recommend'])) {
+            $out['recommend']['enabled'] = !empty($config['recommend']['enabled']);
         }
 
         return $out;

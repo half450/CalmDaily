@@ -64,6 +64,14 @@ CREATE TABLE `calmdaily_waterfall` (
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='CalmDaily 瀑布流配置';
 
+DROP TABLE IF EXISTS `calmdaily_recommend`;
+CREATE TABLE `calmdaily_recommend` (
+  `id` tinyint(3) unsigned NOT NULL DEFAULT 1,
+  `enabled` tinyint(4) NOT NULL DEFAULT 1 COMMENT '1 开启个性推荐',
+  `updated_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='CalmDaily 个性推荐开关';
+
 DROP TABLE IF EXISTS `calmdaily_interest_event`;
 CREATE TABLE `calmdaily_interest_event` (
   `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
@@ -106,3 +114,7 @@ INSERT INTO `calmdaily_nav_button` (`sort_order`, `img`, `alt`, `jump_enabled`, 
 -- 瀑布流默认配置（看见情绪专题 1448267）
 INSERT INTO `calmdaily_waterfall` (`id`, `show_time`, `cont_ids`) VALUES
   (1, 0, '1448267');
+
+-- 个性推荐默认开启
+INSERT INTO `calmdaily_recommend` (`id`, `enabled`) VALUES
+  (1, 1);
