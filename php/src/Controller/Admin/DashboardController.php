@@ -66,7 +66,7 @@ final class DashboardController
                     $activePanel = 'nav';
                 } elseif ($action === 'waterfall') {
                     $activePanel = 'waterfall';
-                } elseif ($action === 'interest' || $action === 'recommend') {
+                } elseif ($action === 'interest') {
                     $activePanel = 'interest';
                 } elseif ($action === 'password') {
                     $activePanel = 'password';
@@ -120,11 +120,6 @@ final class DashboardController
                 } elseif ($action === 'waterfall') {
                     $ok = $this->configStore->saveWaterfallFromPost($body);
                     $message = $ok ? '瀑布流配置已保存。' : '瀑布流配置保存失败。';
-                } elseif ($action === 'recommend') {
-                    $ok = $this->configStore->saveRecommendFromPost($body);
-                    $message = $ok
-                        ? (!empty($body['recommend_enabled']) ? '个性推荐已开启。' : '个性推荐已关闭。')
-                        : '个性推荐开关保存失败。';
                 } elseif ($action === 'password') {
                     $result = $this->configStore->changeAdminPassword(
                         $this->auth->userId(),

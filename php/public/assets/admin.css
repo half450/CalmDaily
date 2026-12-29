@@ -197,6 +197,22 @@ textarea:focus {
   color: #8a4d18;
 }
 
+.secondary-button--disabled {
+  opacity: 0.45;
+  cursor: pointer;
+  color: #9a8b7c;
+  background: #f4efe9;
+  border-color: #e6d8c8;
+}
+
+.secondary-button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+  color: #9a8b7c;
+  background: #f4efe9;
+  border-color: #e6d8c8;
+}
+
 .primary-button:disabled {
   opacity: 0.45;
   cursor: not-allowed;
@@ -444,7 +460,7 @@ textarea:focus {
   align-items: center;
   justify-content: space-between;
   gap: 16px;
-  margin: 8px 0 12px;
+  margin: 0 0 12px;
   padding: 12px 14px;
   border: 1px solid #e2c9a8;
   border-radius: 16px;

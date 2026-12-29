@@ -58,10 +58,6 @@ final class InterestController
             return JsonResponder::write($this->noStore($response), ['ok' => false, 'error' => 'invalid params'], 400);
         }
 
-        if (!$this->configStore->isRecommendEnabled()) {
-            return JsonResponder::write($this->noStore($response), ['ok' => true], 200);
-        }
-
         try {
             $this->interestService->record($userId, $clientId, $nodeId, $source, $contId);
         } catch (Throwable) {

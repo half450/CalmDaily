@@ -712,10 +712,11 @@
     }
 
     function recordInterest(nodeId, source, contId) {
-      if (!PERSONAL_RECOMMEND) return;
       nodeId = String(nodeId || "");
       if (!/^\d+$/.test(nodeId) || !INTEREST_WEIGHTS[source]) return;
-      interestScores[nodeId] = (interestScores[nodeId] || 0) + INTEREST_WEIGHTS[source];
+      if (PERSONAL_RECOMMEND) {
+        interestScores[nodeId] = (interestScores[nodeId] || 0) + INTEREST_WEIGHTS[source];
+      }
 
       getIdentity().then(function (id) {
         var body = JSON.stringify({
@@ -1174,6 +1175,7 @@
     var BOOST_CAP = 30 * DAY_MS;
 
     function colPriority(c) {
+      if (!PERSONAL_RECOMMEND) return c.buf[0].ts;
       var s = interestScores[c.nodeId] || 0;
       var boost = s > 0 ? Math.min(Math.log(1 + s) / Math.LN2 * BOOST_PER_POINT, BOOST_CAP) : 0;
       return c.buf[0].ts + boost;

@@ -224,24 +224,14 @@ final class ConfigStore
     public function saveWaterfallFromPost(array $post): bool
     {
         try {
-            $rawIds = preg_replace('/[,，]+/u', ' ', (string) ($post['waterfall_cont_ids'] ?? ''));
-            $ids = [];
-            foreach (preg_split('/\s+/', trim((string) $rawIds)) as $id) {
-                $clean = $this->sanitizer->contId($id);
-                if ($clean !== '') {
-                    $ids[] = $clean;
-                }
-            }
-
-            if ($ids === []) {
-                return false;
-            }
-
-            $stmt = $this->db()->prepare('UPDATE calmdaily_waterfall SET show_time = ?, cont_ids = ? WHERE id = 1');
+            $stmt = $this->db()->prepare('UPDATE calmdaily_waterfall SET show_time = ? WHERE id = 1');
             $stmt->execute([
                 !empty($post['waterfall_show_time']) ? 1 : 0,
-                implode(',', $ids),
             ]);
+
+            if (!$this->saveRecommendFromPost($post)) {
+                return false;
+            }
 
             $this->lastDbError = '';
             return true;
