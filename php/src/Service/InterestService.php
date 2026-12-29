@@ -13,6 +13,17 @@ final class InterestService
     private const HALF_LIFE_DAYS = 14;
     private const WINDOW_DAYS = 90;
 
+    /** 改专题统计前留下的栏目 nodeId，读旧数据时归并到对应专题 */
+    private const LEGACY_NODE_TO_TOPIC = [
+        '3995' => '1553621',
+        '3994' => '1553540',
+        '4000' => '1553720',
+        '3998' => '1553708',
+        '3999' => '1553712',
+        '3993' => '1553425',
+        '4001' => '1554298',
+    ];
+
     public function __construct(private readonly DbProvider $dbProvider)
     {
     }
@@ -42,16 +53,26 @@ final class InterestService
         return isset(self::SOURCE_WEIGHTS[$source]);
     }
 
-    public function record(string $userId, string $clientId, int $nodeId, string $source, ?int $contId): void
+    public static function normalizeTopicId(mixed $value): ?string
+    {
+        $id = self::cleanNumber($value);
+        if ($id === null) {
+            return null;
+        }
+        $key = (string) $id;
+        return self::LEGACY_NODE_TO_TOPIC[$key] ?? $key;
+    }
+
+    public function record(string $userId, string $clientId, int $topicContId, string $source, ?int $contId): void
     {
         $stmt = $this->db()->prepare(
             'INSERT INTO calmdaily_interest_event (user_id, client_id, node_id, source, cont_id) VALUES (?, ?, ?, ?, ?)'
         );
-        $stmt->execute([$userId, $clientId, $nodeId, $source, $contId]);
+        $stmt->execute([$userId, $clientId, $topicContId, $source, $contId]);
     }
 
     /**
-     * 按子栏目汇总兴趣分：按钮 3 分、稿件 1 分，按半衰期 14 天衰减。
+     * 按专题汇总兴趣分：按钮 3 分、稿件 1 分，按半衰期 14 天衰减。
      *
      * @return array<string, float>
      */
@@ -89,10 +110,12 @@ final class InterestService
 
         $scores = [];
         foreach ($stmt->fetchAll() as $row) {
+            $topicId = self::normalizeTopicId($row['node_id'] ?? '');
             $score = round((float) $row['score'], 3);
-            if ($score > 0) {
-                $scores[(string) $row['node_id']] = $score;
+            if ($topicId === null || $score <= 0) {
+                continue;
             }
+            $scores[$topicId] = round(($scores[$topicId] ?? 0) + $score, 3);
         }
         return $scores;
     }
@@ -100,7 +123,7 @@ final class InterestService
     /**
      * 后台兴趣概览：近 90 天有点击的用户视为已做个性化推荐。
      *
-     * @param array<string, string> $nodeNames nodeId => 栏目名称
+     * @param array<string, string> $topicNames 专题 contId => 导航按钮名称
      * @return array{
      *   windowDays: int,
      *   userCount: int,
@@ -112,7 +135,7 @@ final class InterestService
      *   truncated: bool
      * }
      */
-    public function adminReport(array $nodeNames): array
+    public function adminReport(array $topicNames): array
     {
         $empty = [
             'windowDays' => self::WINDOW_DAYS,
@@ -167,8 +190,8 @@ final class InterestService
                 continue;
             }
 
-            $nodeId = (string) ((int) ($row['node_id'] ?? 0));
-            if ($nodeId === '0') {
+            $nodeId = self::normalizeTopicId($row['node_id'] ?? '');
+            if ($nodeId === null) {
                 continue;
             }
 
@@ -219,7 +242,7 @@ final class InterestService
                 }
                 $hobbies[] = [
                     'nodeId' => (string) $nodeId,
-                    'name' => $this->topicName((string) $nodeId, $nodeNames),
+                    'name' => $this->topicName((string) $nodeId, $topicNames),
                     'score' => $score,
                 ];
                 $topicUsers[$nodeId] = ($topicUsers[$nodeId] ?? 0) + 1;
@@ -237,8 +260,8 @@ final class InterestService
         }
 
         foreach ($rows as $row) {
-            $nodeId = (string) ((int) ($row['node_id'] ?? 0));
-            if ($nodeId !== '0') {
+            $nodeId = self::normalizeTopicId($row['node_id'] ?? '');
+            if ($nodeId !== null) {
                 $topicClicks[$nodeId] = ($topicClicks[$nodeId] ?? 0) + 1;
             }
         }
@@ -247,7 +270,7 @@ final class InterestService
         foreach ($topicUsers as $nodeId => $userCount) {
             $topics[] = [
                 'nodeId' => (string) $nodeId,
-                'name' => $this->topicName((string) $nodeId, $nodeNames),
+                'name' => $this->topicName((string) $nodeId, $topicNames),
                 'userCount' => $userCount,
                 'clicks' => $topicClicks[$nodeId] ?? 0,
                 'score' => round((float) ($topicScores[$nodeId] ?? 0), 3),
@@ -277,12 +300,11 @@ final class InterestService
     }
 
     /**
-     * @param array<string, string> $nodeNames
+     * @param array<string, string> $topicNames
      */
-    private function topicName(string $nodeId, array $nodeNames): string
+    private function topicName(string $topicId, array $topicNames): string
     {
-        $name = trim((string) ($nodeNames[$nodeId] ?? ''));
-        $label = $name !== '' ? $name : '栏目';
-        return $label . ' #' . $nodeId;
+        $name = trim((string) ($topicNames[$topicId] ?? ''));
+        return $name !== '' ? $name : '专题';
     }
 }

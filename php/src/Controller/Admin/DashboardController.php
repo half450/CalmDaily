@@ -8,7 +8,6 @@ use CalmDaily\Service\AuthService;
 use CalmDaily\Service\ConfigStore;
 use CalmDaily\Service\InterestService;
 use CalmDaily\Service\LiveApiService;
-use CalmDaily\Service\SpecialNewsService;
 use CalmDaily\Service\UploadService;
 use CalmDaily\Support\AppPaths;
 use CalmDaily\Support\Csrf;
@@ -25,7 +24,6 @@ final class DashboardController
         private readonly ConfigStore $configStore,
         private readonly InterestService $interestService,
         private readonly LiveApiService $liveApi,
-        private readonly SpecialNewsService $specialNews,
         private readonly Sanitizer $sanitizer,
         private readonly Csrf $csrf,
         private readonly View $view,
@@ -223,10 +221,10 @@ final class DashboardController
      */
     private function loadInterestReport(array $config, string &$dbError): array
     {
-        $nodeNames = $this->resolveInterestNodeNames($config);
+        $topicNames = $this->resolveInterestTopicNames($config);
 
         try {
-            return $this->interestService->adminReport($nodeNames);
+            return $this->interestService->adminReport($topicNames);
         } catch (Throwable) {
             if ($dbError === '') {
                 $dbError = '读取兴趣数据失败。';
@@ -248,63 +246,21 @@ final class DashboardController
      * @param array<string, mixed> $config
      * @return array<string, string>
      */
-    private function resolveInterestNodeNames(array $config): array
+    private function resolveInterestTopicNames(array $config): array
     {
         $names = [];
-        $topicLabels = [];
-
         foreach ($config['navButtons'] ?? [] as $btn) {
             if (!is_array($btn)) {
                 continue;
             }
             $label = trim((string) ($btn['alt'] ?? ''));
-            $nodeId = trim((string) ($btn['nodeId'] ?? ''));
-            if ($nodeId !== '' && $label !== '') {
-                $names[$nodeId] = $label;
-            }
-
             $jump = isset($btn['jump']) && is_array($btn['jump']) ? $btn['jump'] : [];
             $forwardType = (string) ($jump['forwardType'] ?? $btn['forwardType'] ?? '');
             $contId = trim((string) ($jump['contId'] ?? $btn['contId'] ?? ''));
-            if ($forwardType === '9' && $contId !== '') {
-                $topicLabels[$contId] = $label;
+            if ($forwardType === '9' && $contId !== '' && $label !== '') {
+                $names[$contId] = $label;
             }
         }
-
-        foreach ($config['waterfall']['contIds'] ?? [] as $contId) {
-            $contId = trim((string) $contId);
-            if ($contId !== '' && $contId !== '1448267' && !isset($topicLabels[$contId])) {
-                $topicLabels[$contId] = '';
-            }
-        }
-
-        try {
-            $nodesByContId = $this->specialNews->nodesByContIds(array_keys($topicLabels));
-        } catch (Throwable) {
-            return $names;
-        }
-
-        foreach ($nodesByContId as $contId => $nodes) {
-            $topicLabel = trim((string) ($topicLabels[$contId] ?? ''));
-            $single = count($nodes) === 1;
-            foreach ($nodes as $node) {
-                $nodeId = trim((string) ($node['id'] ?? ''));
-                $nodeName = trim((string) ($node['name'] ?? ''));
-                if ($nodeId === '') {
-                    continue;
-                }
-                if ($single && $topicLabel !== '') {
-                    $names[$nodeId] = $topicLabel;
-                } elseif ($nodeName !== '') {
-                    $names[$nodeId] = $topicLabel !== '' && $topicLabel !== $nodeName
-                        ? ($topicLabel . ' / ' . $nodeName)
-                        : $nodeName;
-                } elseif ($topicLabel !== '') {
-                    $names[$nodeId] = $topicLabel;
-                }
-            }
-        }
-
         return $names;
     }
 

@@ -704,7 +704,7 @@
       return identityPromise;
     }
 
-    /* ── 兴趣分：按专题子栏目 nodeId 累计，按钮 3 分、稿件 1 分 ── */
+    /* ── 兴趣分：按专题 contId 累计，按钮 3 分、稿件 1 分 ── */
 
     var INTEREST_API = "../php/public/index.php?Controller=api&action=interest";
     var INTEREST_CLICK_API = "../php/public/index.php?Controller=api&action=interestClick";
@@ -722,27 +722,27 @@
       }).then(function (json) {
         var scores = json && json.scores;
         if (!scores || typeof scores !== "object") return;
-        Object.keys(scores).forEach(function (nodeId) {
-          var s = Number(scores[nodeId]);
-          if (s > 0) interestScores[nodeId] = (interestScores[nodeId] || 0) + s;
+        Object.keys(scores).forEach(function (topicContId) {
+          var s = Number(scores[topicContId]);
+          if (s > 0) interestScores[topicContId] = (interestScores[topicContId] || 0) + s;
         });
       }).catch(function (err) {
         console.warn("读取兴趣分失败，按时间排序。", err);
       });
     }
 
-    function recordInterest(nodeId, source, contId) {
-      nodeId = String(nodeId || "");
-      if (!/^\d+$/.test(nodeId) || !INTEREST_WEIGHTS[source]) return;
+    function recordInterest(topicContId, source, contId) {
+      topicContId = String(topicContId || "");
+      if (!/^\d+$/.test(topicContId) || !INTEREST_WEIGHTS[source]) return;
       if (PERSONAL_RECOMMEND) {
-        interestScores[nodeId] = (interestScores[nodeId] || 0) + INTEREST_WEIGHTS[source];
+        interestScores[topicContId] = (interestScores[topicContId] || 0) + INTEREST_WEIGHTS[source];
       }
 
       getIdentity().then(function (id) {
         var body = JSON.stringify({
           userId: id.userId,
           clientId: id.clientId,
-          nodeId: nodeId,
+          topicContId: topicContId,
           source: source,
           contId: contId ? String(contId) : ""
         });
@@ -1190,20 +1190,8 @@
 
     function recordNavTopicInterest(jump) {
       if (!jump) return;
-      if (jump.nodeId) {
-        recordInterest(jump.nodeId, "nav");
-        return;
-      }
       if (String(jump.forwardType) !== "9" || !jump.contId) return;
-      var contId = String(jump.contId);
-      var cached = topicColumnsReady[contId];
-      if (cached && cached.length) {
-        cached.forEach(function (col) { recordInterest(col.nodeId, "nav"); });
-        return;
-      }
-      fetchSpecialColumns(contId).then(function (cols) {
-        cols.forEach(function (col) { recordInterest(col.nodeId, "nav"); });
-      }).catch(function () {});
+      recordInterest(jump.contId, "nav");
     }
 
     function initWaterfallColumns() {
@@ -1229,6 +1217,7 @@
           (data.list || []).forEach(function (item) {
             var article = normalizeArticle(item);
             article.nodeId = col.nodeId;
+            article.topicContId = col.contId;
             col.buf.push(article);
           });
           col.hasNext = !!data.hasNext && !!(data.list && data.list.length);
@@ -1246,14 +1235,14 @@
       return !!wfColumns && wfColumns.some(function (c) { return c.buf.length || c.hasNext; });
     }
 
-    /* 兴趣加权：ts 为毫秒；1 分约等于提前 3 天，分数取对数，最多提前 30 天，避免只剩一个栏目 */
+    /* 兴趣加权：ts 为毫秒；1 分约等于提前 3 天，分数取对数，最多提前 30 天，避免只剩一个专题 */
     var DAY_MS = 86400000;
     var BOOST_PER_POINT = 3 * DAY_MS;
     var BOOST_CAP = 30 * DAY_MS;
 
     function colPriority(c) {
       if (!PERSONAL_RECOMMEND) return c.buf[0].ts;
-      var s = interestScores[c.nodeId] || 0;
+      var s = interestScores[c.contId] || 0;
       var boost = s > 0 ? Math.min(Math.log(1 + s) / Math.LN2 * BOOST_PER_POINT, BOOST_CAP) : 0;
       return c.buf[0].ts + boost;
     }
@@ -1416,7 +1405,7 @@
       card.insertBefore(media, card.firstChild);
 
       card.addEventListener("click", function () {
-        if (item.nodeId) recordInterest(item.nodeId, "article", item.id);
+        if (item.topicContId) recordInterest(item.topicContId, "article", item.id);
         if (item.jump) jump(item.jump);
       });
 

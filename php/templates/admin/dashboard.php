@@ -269,7 +269,7 @@
       <section class="panel<?= $activePanel === 'interest' ? ' is-active' : '' ?>" id="panel-interest" data-panel-section="interest">
         <p class="panel-head__eyebrow">RECOMMEND</p>
         <h2>个性推荐</h2>
-        <p class="hint">统计近 <?= (int) ($interestReport['windowDays'] ?? 90) ?> 天有点击的用户。点过导航按钮或瀑布流稿件后，前端会按栏目爱好给瀑布流加权。分数规则：按钮 3 分、稿件 1 分，按 14 天半衰期衰减。</p>
+        <p class="hint">统计近 <?= (int) ($interestReport['windowDays'] ?? 90) ?> 天有点击的用户。点过导航按钮或瀑布流稿件后，前端会按专题爱好给瀑布流加权。分数规则：按钮 3 分、稿件 1 分，按 14 天半衰期衰减。</p>
         <div class="stat-grid">
           <div class="stat-card">
             <p class="stat-card__label">个性化推荐用户</p>
@@ -291,13 +291,13 @@
 
         <h3 class="interest-subtitle">整体爱好</h3>
         <?php if (empty($interestReport['topics'])): ?>
-          <p class="hint">还没有兴趣数据。用户在前端点击栏目或稿件后会出现在这里。</p>
+          <p class="hint">还没有兴趣数据。用户在前端点击专题按钮或稿件后会出现在这里。</p>
         <?php else: ?>
           <div class="table-wrap">
             <table class="interest-table">
               <thead>
                 <tr>
-                  <th>栏目</th>
+                  <th>专题</th>
                   <th>感兴趣用户</th>
                   <th>点击次数</th>
                   <th>合计兴趣分</th>
@@ -306,7 +306,7 @@
               <tbody>
                 <?php foreach ($interestReport['topics'] as $topic): ?>
                   <tr>
-                    <td><?= $e($topic['name']) ?></td>
+                    <td><?= $e($topic['name']) ?> #<?= $e($topic['nodeId']) ?></td>
                     <td><?= (int) $topic['userCount'] ?></td>
                     <td><?= (int) $topic['clicks'] ?></td>
                     <td><?= $e(number_format((float) $topic['score'], 2)) ?></td>

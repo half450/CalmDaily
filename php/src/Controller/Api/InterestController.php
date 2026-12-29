@@ -50,16 +50,16 @@ final class InterestController
 
         $userId = InterestService::cleanId($body['userId'] ?? '');
         $clientId = InterestService::cleanId($body['clientId'] ?? '');
-        $nodeId = InterestService::cleanNumber($body['nodeId'] ?? '');
+        $topicContId = InterestService::normalizeTopicId($body['topicContId'] ?? $body['nodeId'] ?? '');
         $source = (string) ($body['source'] ?? '');
         $contId = InterestService::cleanNumber($body['contId'] ?? '');
 
-        if (($userId === '' && $clientId === '') || $nodeId === null || !InterestService::isValidSource($source)) {
+        if (($userId === '' && $clientId === '') || $topicContId === null || !InterestService::isValidSource($source)) {
             return JsonResponder::write($this->noStore($response), ['ok' => false, 'error' => 'invalid params'], 400);
         }
 
         try {
-            $this->interestService->record($userId, $clientId, $nodeId, $source, $contId);
+            $this->interestService->record($userId, $clientId, (int) $topicContId, $source, $contId);
         } catch (Throwable) {
             return JsonResponder::write($this->noStore($response), ['ok' => false, 'error' => 'db error'], 500);
         }
