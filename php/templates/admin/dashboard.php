@@ -12,7 +12,6 @@
 /** @var string $adminUrl */
 /** @var string $logoutUrl */
 /** @var string $parseLiveUrl */
-/** @var string $apiSiteUrl */
 /** @var string $assetsCss */
 /** @var callable $e */
 ?>
@@ -385,10 +384,6 @@
             <button type="submit" class="primary-button">更新密码</button>
           </div>
         </form>
-      </section>
-
-      <section class="panel muted-panel" id="panel-meta">
-        <p>公开配置：<code><?= $e($apiSiteUrl) ?></code> · 前端：<code>/html/CalmDaily.html</code></p>
       </section>
     </main>
   </div>

@@ -187,7 +187,6 @@ final class DashboardController
             'adminUrl' => $this->paths->url('/admin'),
             'logoutUrl' => $this->paths->url('/admin/logout'),
             'parseLiveUrl' => $this->paths->url('/admin/parse-live'),
-            'apiSiteUrl' => $this->paths->url('/api/site'),
             'assetsCss' => $this->adminCssUrl(),
             'e' => static fn (mixed $v): string => htmlspecialchars((string) $v, ENT_QUOTES, 'UTF-8'),
         ]);
